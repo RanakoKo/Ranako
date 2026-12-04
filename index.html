@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0f1216">
+<link rel="manifest" href="manifest.json">
+<title>Ranako</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calmo e tecnológico, como um painel de nave bem desenhado — poucas cores, linhas finas.
+   IDEA: um "scanner" de animes; cada obra é um cartão com arte gerada e uma linha de varredura.
+   PICTURE: o destaque grande no topo com arte geométrica própria e o anel do logo.
+   COLOUR and TYPE: grafite #0f1216, papel #f4f5f7, acento vermelho-sol #ff4b3e, ciano #4fd1e8 só em detalhes. Inter 800/600/400.
+   LAYOUT: coluna de app (máx 560px no celular, grade no desktop), barra inferior fixa com três abas. */
+:root{color-scheme:light dark;--bg:light-dark(#f4f5f7,#0f1216);--card:light-dark(#ffffff,#171b21);--line:light-dark(#e1e4e8,#252b33);--ink:light-dark(#11151a,#eef1f4);--mute:light-dark(#5d6672,#8d97a3);--acc:#ff4b3e;--cy:#4fd1e8}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
+h1,h2,h3{margin:0;line-height:1.1;text-wrap:balance}
+.wrap{max-width:1100px;margin:0 auto;padding:0 18px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#splash{position:fixed;inset:0;z-index:50;background:#0f1216;display:grid;place-items:center;transition:opacity .5s}
+#splash.out{opacity:0;pointer-events:none}
+#splash .in{display:grid;justify-items:center;gap:18px;color:#eef1f4}
+#splash svg{width:120px;height:120px}
+#splash .scan{animation:spin 1.4s linear infinite;transform-origin:60px 60px}
+@keyframes spin{to{transform:rotate(360deg)}}
+#splash b{font-size:38px;font-weight:800;letter-spacing:.02em}
+#splash small{color:#8d97a3}
+</style>
+<div id="splash" aria-hidden="true">
+  <div class="in">
+    <svg viewBox="0 0 120 120"><use href="#mark"/><circle class="scan" cx="60" cy="60" r="54" fill="none" stroke="#4fd1e8" stroke-width="3" stroke-dasharray="40 300" stroke-linecap="round"/></svg>
+    <b>Ranako</b><small>Seu universo de animes</small>
+  </div>
+</div>
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="mark" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="54" fill="none" stroke="#ff4b3e" stroke-width="6"/>
+      <circle cx="60" cy="60" r="42" fill="#ff4b3e"/>
+      <path d="M45 84V36h20c11 0 18 6 18 15 0 7-4 12-11 14l13 19H72L60 66h-4v18zm11-27h8c5 0 8-2 8-6s-3-6-8-6h-8z" fill="#0f1216"/>
+      <path d="M8 60h14M98 60h14" stroke="#4fd1e8" stroke-width="3" stroke-linecap="round"/>
+    </symbol>
+  </defs>
+</svg>
+
+<style>
+header{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+header .wrap{display:flex;align-items:center;gap:10px;height:60px}
+header svg{width:32px;height:32px}
+header b{font-size:21px;font-weight:800}
+header .sp{flex:1}
+.ib{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center}
+.ib svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2}
+</style>
+<header><div class="wrap">
+  <svg viewBox="0 0 120 120"><use href="#mark"/></svg><b>Ranako</b><span class="sp"></span>
+  <button class="ib" id="rollBtn" aria-label="Sortear um anime" title="Roleta"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8" cy="8" r="1.3" fill="currentColor"/><circle cx="16" cy="16" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/></svg></button>
+</div></header>
+
+<style>
+.view{display:none}.view.on{display:block}
+.hero{margin:18px 0 8px;border-radius:22px;overflow:hidden;position:relative;min-height:300px;display:flex;align-items:flex-end;color:#fff;background:#0f1216}
+.hero .art{position:absolute;inset:0}
+.hero .art svg{width:100%;height:100%}
+.hero .tx{position:relative;padding:22px;width:100%;background:linear-gradient(rgba(8,10,13,.2),rgba(8,10,13,.92) 45%)}
+.hero small{color:var(--cy);font-weight:600}
+.hero h1{font-size:clamp(30px,7vw,48px);margin:6px 0 8px;font-weight:800}
+.hero p{margin:0 0 14px;max-width:52ch;color:#d4d9df}
+.btn{min-height:44px;padding:0 18px;border-radius:12px;border:0;background:var(--acc);color:#fff;font-weight:600}
+.btn.gh{background:transparent;border:1px solid var(--line);color:var(--ink)}
+.hero .btn.gh{color:#fff;border-color:rgba(255,255,255,.35)}
+.dots{display:flex;gap:6px;justify-content:center;margin:10px 0 6px}
+.dots button{width:28px;height:28px;border:0;background:none;padding:0;display:grid;place-items:center}
+.dots i{display:block;width:8px;height:8px;border-radius:4px;background:var(--line);transition:width .3s}
+.dots .on i{width:22px;background:var(--acc)}
+h2{font-size:21px;font-weight:800;margin:26px 0 12px}
+.row{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px;scrollbar-width:none}
+.row::-webkit-scrollbar{display:none}
+.tile{flex:none;width:140px;scroll-snap-align:start;border:0;background:none;padding:0;text-align:left}
+.tile .pv{aspect-ratio:2/3;border-radius:14px;overflow:hidden;position:relative}
+.tile .pv svg{width:100%;height:100%;display:block}
+.tile b{display:block;font-size:14px;font-weight:600;margin-top:8px;line-height:1.25}
+.tile span{font-size:13px;color:var(--mute)}
+img.cv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 20%}
+.mal{position:absolute;bottom:8px;right:8px;font-size:12px;font-weight:700;background:#2e51a2;color:#fff;padding:2px 7px;border-radius:7px}
+.badge{position:absolute;top:8px;left:8px;font-size:12px;font-weight:600;background:rgba(15,18,22,.8);color:#fff;padding:2px 8px;border-radius:8px}
+</style>
+<main class="wrap">
+<section class="view on" id="v-home">
+  <div class="hero" id="hero"></div>
+  <div class="dots" id="dots"></div>
+  <h2>Em alta no Ranako</h2><div class="row" id="rowTop"></div>
+  <h2>Continuar assistindo</h2><div class="row" id="rowCont"></div>
+  <h2>Filmes</h2><div class="row" id="rowFilm"></div>
+  <h2>Clássicos</h2><div class="row" id="rowClas"></div>
+</section>
+
+<style>
+.srch{position:relative;margin-top:18px}
+.srch input{width:100%;height:52px;border-radius:14px;border:1px solid var(--line);background:var(--card);padding:0 16px 0 46px;font-size:16px}
+.srch svg{position:absolute;left:15px;top:16px;width:20px;height:20px;fill:none;stroke:var(--mute);stroke-width:2}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 4px}
+.chip{min-height:38px;padding:0 14px;border-radius:19px;border:1px solid var(--line);background:var(--card);font-size:14px}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:16px 12px;margin-top:16px}
+.grid .tile{width:auto}
+.empty{color:var(--mute);text-align:center;padding:40px 10px}
+.count{font-size:14px;color:var(--mute);margin-top:10px}
+</style>
+<section class="view" id="v-search">
+  <label class="srch"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+    <input id="q" type="search" placeholder="Buscar anime, gênero ou estúdio" aria-label="Buscar"></label>
+  <div class="chips" id="chips"></div>
+  <div class="count" id="count"></div>
+  <div class="grid" id="results"></div>
+</section>
+
+<style>
+.seg{display:flex;gap:6px;margin-top:18px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px}
+.seg button{flex:1;min-height:40px;border:0;border-radius:10px;background:none;font-size:14px;font-weight:600;color:var(--mute)}
+.seg .on{background:var(--acc);color:#fff}
+.li{display:flex;gap:14px;align-items:center;padding:12px;border:1px solid var(--line);background:var(--card);border-radius:16px;margin-top:10px;width:100%;text-align:left}
+.li .pv{position:relative;width:56px;flex:none;aspect-ratio:2/3;border-radius:10px;overflow:hidden}
+.li .pv svg{width:100%;height:100%;display:block}
+.li .m{flex:1}
+.li b{display:block;font-weight:600}
+.li small{color:var(--mute);font-size:13px}
+.bar{height:6px;border-radius:3px;background:var(--line);margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--cy)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:18px}
+.stats div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.stats b{font-size:24px;font-weight:800;display:block}
+.stats span{font-size:13px;color:var(--mute)}
+</style>
+<section class="view" id="v-list">
+  <div class="stats" id="stats"></div>
+  <div class="seg" id="seg"></div>
+  <div id="mylist"></div>
+</section>
+</main>
+
+<style>
+nav{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom)}
+nav div{display:flex;width:100%;max-width:560px}
+nav button{flex:1;height:66px;border:0;background:none;display:grid;place-items:center;align-content:center;gap:3px;font-size:12px;font-weight:600;color:var(--mute)}
+nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2}
+nav .on{color:var(--acc)}
+</style>
+<nav><div>
+  <button data-v="home" class="on"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7v9H3z"/><path d="M10 20v-6h4v6"/></svg>Início</button>
+  <button data-v="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Explorar</button>
+  <button data-v="list"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg>Minha lista</button>
+</div></nav>
+
+<style>
+#sheet{position:fixed;inset:0;z-index:30;display:none}
+#sheet.on{display:block}
+#sheet .sh{position:absolute;inset:0;background:rgba(0,0,0,.55)}
+#sheet .pn{position:absolute;left:0;right:0;bottom:0;max-height:90vh;overflow:auto;background:var(--bg);border-radius:24px 24px 0 0;max-width:640px;margin:0 auto;animation:up .3s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.pn .top{height:220px;position:relative}
+.pn .top svg{width:100%;height:100%;display:block}
+.pn .x{position:absolute;top:12px;right:12px;background:rgba(15,18,22,.7);color:#fff;border:0}
+.pn .bd{padding:20px}
+.pn h3{font-size:28px;font-weight:800}
+.meta{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.meta span{font-size:13px;padding:3px 10px;border-radius:8px;background:var(--card);border:1px solid var(--line)}
+.pn p{color:var(--mute);margin:8px 0 16px}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.ep{display:flex;align-items:center;gap:10px;margin-top:16px;padding:12px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
+.ep .m{flex:1}
+.stars{display:flex;gap:4px;margin-top:14px;align-items:center}
+.stars button{width:40px;height:40px;border:0;background:none;font-size:26px;color:var(--line);padding:0}
+.stars .on{color:#ffb21e}
+.stars small{color:var(--mute);margin-left:6px}
+#toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:40;opacity:0;transition:opacity .25s;pointer-events:none}
+#toast.on{opacity:1}
+</style>
+<div id="sheet" role="dialog" aria-modal="true"><div class="sh" id="shade"></div><div class="pn" id="panel"></div></div>
+<div id="toast"></div>
+
+<script>
+{
+const A=[
+ {id:'fmab',t:'Fullmetal Alchemist: Brotherhood',y:2009,ep:64,tp:'Série',st:'Bones',g:['Ação','Aventura','Fantasia'],h:[8,42],d:'Dois irmãos alquimistas buscam a Pedra Filosofal para recuperar o que perderam num ritual proibido.',c:1},
+ {id:'frieren',t:'Frieren e a Jornada para Além',y:2023,ep:28,tp:'Série',st:'Madhouse',g:['Fantasia','Aventura','Drama'],h:[160,200],d:'Uma maga elfa revisita o caminho da antiga equipe de heróis e aprende o valor do tempo com os humanos.'},
+ {id:'aot',t:'Attack on Titan',y:2013,ep:87,tp:'Série',st:'Wit / MAPPA',g:['Ação','Drama','Mistério'],h:[20,0],d:'A humanidade vive cercada por muralhas enquanto gigantes devoram quem fica do lado de fora.'},
+ {id:'jjk',t:'Jujutsu Kaisen',y:2020,ep:47,tp:'Série',st:'MAPPA',g:['Ação','Sobrenatural'],h:[270,330],d:'Um estudante engole um objeto amaldiçoado e entra no mundo dos feiticeiros que combatem maldições.'},
+ {id:'ds',t:'Demon Slayer',y:2019,ep:55,tp:'Série',st:'ufotable',g:['Ação','Sobrenatural'],h:[350,180],d:'Tanjiro vira caçador de onis para salvar a irmã, transformada em demônio.'},
+ {id:'sxf',t:'Spy x Family',y:2022,ep:37,tp:'Série',st:'Wit / CloverWorks',g:['Comédia','Ação','Slice of life'],h:[130,340],d:'Um espião, uma assassina e uma menina telepata formam uma família falsa — e cada um esconde um segredo.'},
+ {id:'sg',t:'Steins;Gate',y:2011,ep:24,tp:'Série',st:'White Fox',g:['Ficção científica','Suspense'],h:[95,30],d:'Um cientista autoproclamado descobre como mandar mensagens ao passado, e cada mudança tem um preço.'},
+ {id:'dn',t:'Death Note',y:2006,ep:37,tp:'Série',st:'Madhouse',g:['Suspense','Mistério','Sobrenatural'],h:[0,220],d:'Um estudante encontra um caderno que mata quem tiver o nome escrito nele e decide "limpar" o mundo.',c:1},
+ {id:'cb',t:'Cowboy Bebop',y:1998,ep:26,tp:'Série',st:'Sunrise',g:['Ficção científica','Ação'],h:[40,200],d:'Caçadores de recompensa cruzam o sistema solar a bordo da nave Bebop, ao som de jazz.',c:1},
+ {id:'eva',t:'Neon Genesis Evangelion',y:1995,ep:26,tp:'Série',st:'Gainax',g:['Mecha','Drama','Ficção científica'],h:[280,110],d:'Adolescentes pilotam robôs gigantes contra seres misteriosos chamados Anjos.',c:1},
+ {id:'mob',t:'Mob Psycho 100',y:2016,ep:37,tp:'Série',st:'Bones',g:['Comédia','Ação','Sobrenatural'],h:[300,60],d:'Um garoto com poderes psíquicos enormes só quer uma vida normal — e trabalha para um vigarista.'},
+ {id:'hxh',t:'Hunter x Hunter',y:2011,ep:148,tp:'Série',st:'Madhouse',g:['Aventura','Ação','Fantasia'],h:[110,30],d:'Gon faz o exame de Hunter para encontrar o pai que o deixou para seguir essa carreira.'},
+ {id:'vinland',t:'Vinland Saga',y:2019,ep:48,tp:'Série',st:'Wit / MAPPA',g:['Drama','Ação','Histórico'],h:[25,210],d:'Na era viking, um jovem guerreiro persegue vingança e acaba buscando outra forma de viver.'},
+ {id:'violet',t:'Violet Evergarden',y:2018,ep:13,tp:'Série',st:'Kyoto Animation',g:['Drama','Slice of life'],h:[210,40],d:'Uma ex-soldado escreve cartas para outras pessoas enquanto tenta entender a palavra "te amo".'},
+ {id:'haikyu',t:'Haikyu!!',y:2014,ep:85,tp:'Série',st:'Production I.G',g:['Esporte','Comédia'],h:[28,200],d:'Um baixinho apaixonado por vôlei e um levantador genial precisam aprender a jogar juntos.'},
+ {id:'csm',t:'Chainsaw Man',y:2022,ep:12,tp:'Série',st:'MAPPA',g:['Ação','Sobrenatural','Terror'],h:[15,50],d:'Denji se funde ao seu cão-demônio e vira um caçador de demônios com motosserras no corpo.'},
+ {id:'op',t:'One Piece',y:1999,ep:1100,tp:'Série',st:'Toei Animation',g:['Aventura','Ação','Comédia'],h:[45,350],d:'Luffy e sua tripulação navegam pela Grand Line em busca do maior tesouro do mundo.',c:1},
+ {id:'naruto',t:'Naruto',y:2002,ep:220,tp:'Série',st:'Pierrot',g:['Ação','Aventura'],h:[30,220],d:'Um ninja órfão e barulhento sonha em ser reconhecido como o líder da sua vila.',c:1},
+ {id:'spirited',t:'A Viagem de Chihiro',y:2001,ep:1,tp:'Filme',st:'Studio Ghibli',g:['Fantasia','Aventura'],h:[180,350],d:'Uma menina fica presa num mundo de espíritos e trabalha numa casa de banhos para salvar os pais.'},
+ {id:'yourname',t:'Your Name',y:2016,ep:1,tp:'Filme',st:'CoMix Wave',g:['Romance','Drama','Fantasia'],h:[220,20],d:'Dois adolescentes de lugares distantes passam a trocar de corpo enquanto dormem.'},
+ {id:'silent',t:'A Voz do Silêncio',y:2016,ep:1,tp:'Filme',st:'Kyoto Animation',g:['Drama','Romance'],h:[190,90],d:'Um ex-valentão procura a colega surda que ele maltratou na escola para tentar se redimir.'},
+ {id:'akira',t:'Akira',y:1988,ep:1,tp:'Filme',st:'TMS',g:['Ficção científica','Ação'],h:[5,190],d:'Em Neo-Tóquio, um motoqueiro ganha poderes destrutivos após um acidente com um projeto secreto.',c:1}
+];
+/* IDs do MyAnimeList: capas e notas vêm da API pública Jikan (api.jikan.moe) */
+const MAL={fmab:5114,frieren:52991,aot:16498,jjk:40748,ds:38000,sxf:50265,sg:9253,dn:1535,cb:1,eva:30,mob:32182,hxh:11061,vinland:37521,violet:33352,haikyu:20583,csm:44511,op:21,naruto:20,spirited:199,yourname:32281,silent:28851,akira:47};
+const by=id=>A.find(a=>a.id===id);
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+let S={};
+try{S=JSON.parse(localStorage.getItem('ranako')||'{}')}catch(e){}
+S.l=S.l||{};
+const save=()=>{try{localStorage.setItem('ranako',JSON.stringify(S))}catch(e){}};
+if(!Object.keys(S.l).length&&!S.seeded){S.l={frieren:{s:'w',e:9},sg:{s:'w',e:14},fmab:{s:'d',e:64,r:5}};S.seeded=1;save()}
+
+let CV={};
+try{CV=JSON.parse(localStorage.getItem('ranako-cv')||'{}')}catch(e){}
+const cov=a=>{const c=CV[a.id];return `<img class="cv" data-cv="${a.id}" alt="" loading="lazy" ${c?`src="${esc(c.i)}"`:'hidden'}>`};
+const mal=a=>{const c=CV[a.id];return `<span class="mal" data-sc="${a.id}" ${c&&c.s?'':'hidden'}>MAL ${c&&c.s?c.s.toFixed(1):''}</span>`};
+function paint(id){const c=CV[id];
+ document.querySelectorAll(`img[data-cv="${id}"]`).forEach(i=>{i.src=c.i;i.hidden=false});
+ document.querySelectorAll(`[data-sc="${id}"]`).forEach(s=>{if(c.s){s.textContent='MAL '+c.s.toFixed(1);s.hidden=false}});}
+async function loadCovers(){
+ const todo=A.filter(a=>!CV[a.id]||Date.now()-CV[a.id].t>7*864e5);
+ for(const a of todo){
+  try{const r=await fetch('https://api.jikan.moe/v4/anime/'+MAL[a.id]);
+   if(r.status===429){await new Promise(z=>setTimeout(z,1500));todo.push(a);continue}
+   if(!r.ok)continue;
+   const d=(await r.json()).data,im=d.images||{};
+   const src=(im.webp&&im.webp.large_image_url)||(im.jpg&&im.jpg.large_image_url);
+   if(src&&/^https:\/\//.test(src)){CV[a.id]={i:src,s:d.score||0,t:Date.now()};try{localStorage.setItem('ranako-cv',JSON.stringify(CV))}catch(e){}paint(a.id)}
+  }catch(e){return}
+  await new Promise(z=>setTimeout(z,450));
+ }}
+document.addEventListener('error',e=>{if(e.target.classList&&e.target.classList.contains('cv'))e.target.hidden=true},true);
+const ini=t=>t.replace(/[^A-Za-zÀ-ú ]/g,'').split(' ').filter(w=>w.length>2||/^[A-Z]/.test(w)).slice(0,2).map(w=>w[0]).join('').toUpperCase();
+function art(a,w=200,h=300,big){
+  const [h1,h2]=a.h,k=a.id.length*7;
+  const id='g'+a.id+(big?'b':'')+w;
+  let r='';for(let i=0;i<6;i++){const x=(k*(i+3)*37)%w,y=(k*(i+5)*53)%h,s=20+((k*i*13)%60);r+=`<rect x="${x}" y="${y}" width="${s}" height="${s}" rx="${s/5}" fill="hsl(${h2} 80% 70% / .12)" transform="rotate(${(i*23)%90} ${x} ${y})"/>`}
+  const cx=big?w*.72:w*.5,cy=big?h*.42:h*.38,R=big?h*.34:w*.34;
+  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(${h1} 70% 34%)"/><stop offset="1" stop-color="hsl(${h2} 65% 14%)"/></linearGradient></defs>
+  <rect width="${w}" height="${h}" fill="url(#${id})"/>${r}
+  <circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="hsl(${h2} 90% 75% / .35)" stroke-width="2"/>
+  <circle cx="${cx}" cy="${cy}" r="${R*.78}" fill="hsl(${h1} 90% 60% / .25)"/>
+  <path d="M${cx-R*1.3} ${cy}H${cx-R*1.05}M${cx+R*1.05} ${cy}H${cx+R*1.3}" stroke="#4fd1e8" stroke-width="2"/>
+  <text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="central" font-family="Inter,sans-serif" font-weight="800" font-size="${R*.8}" fill="#fff" opacity=".92">${esc(ini(a.t))}</text>
+  ${Array.from({length:Math.ceil(h/6)},(_,i)=>`<rect y="${i*6}" width="${w}" height="1" fill="#000" opacity=".08"/>`).join('')}</svg>`;
+}
+const tile=a=>{const m=S.l[a.id];const b=m?(m.s==='w'?`Ep ${m.e}/${a.ep}`:m.s==='d'?'Concluído':'Na lista'):a.tp==='Filme'?'Filme':'';
+ return `<button class="tile" data-id="${a.id}"><div class="pv">${art(a)}${cov(a)}${mal(a)}${b?`<span class="badge">${b}</span>`:''}</div><b>${esc(a.t)}</b><span>${a.y} · ${esc(a.g[0])}</span></button>`};
+
+/* Início */
+const feat=['frieren','jjk','sxf','vinland'];let fi=0,ft;
+function hero(){const a=by(feat[fi]);
+ $('#hero').innerHTML=`<div class="art">${art(a,800,420,1)}${cov(a)}</div><div class="tx"><small>Destaque da semana</small><h1>${esc(a.t)}</h1><p>${esc(a.d)}</p><div class="acts"><button class="btn" data-id="${a.id}">Ver detalhes</button><button class="btn gh" data-add="${a.id}">${S.l[a.id]?'Na sua lista ✓':'+ Minha lista'}</button></div></div>`;
+ $('#dots').innerHTML=feat.map((_,i)=>`<button aria-label="Destaque ${i+1}" data-f="${i}" class="${i===fi?'on':''}"><i></i></button>`).join('');}
+function home(){hero();
+ $('#rowTop').innerHTML=['frieren','jjk','csm','sxf','ds','aot','vinland'].map(i=>tile(by(i))).join('');
+ const cont=Object.entries(S.l).filter(([,m])=>m.s==='w').map(([i])=>by(i));
+ $('#rowCont').innerHTML=cont.length?cont.map(tile).join(''):'<div class="empty">Marque um anime como "Assistindo" para ele aparecer aqui.</div>';
+ $('#rowFilm').innerHTML=A.filter(a=>a.tp==='Filme').map(tile).join('');
+ $('#rowClas').innerHTML=A.filter(a=>a.c).map(tile).join('');}
+function auto(){clearInterval(ft);ft=setInterval(()=>{fi=(fi+1)%feat.length;hero()},6000)}
+
+/* Explorar */
+const G=['Todos',...[...new Set(A.flatMap(a=>a.g))].sort()];let gs='Todos';
+const norm=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+function search(){const q=norm($('#q').value.trim());
+ const r=A.filter(a=>(gs==='Todos'||a.g.includes(gs))&&(!q||norm([a.t,a.st,...a.g].join(' ')).includes(q)));
+ $('#chips').innerHTML=G.map(g=>`<button class="chip ${g===gs?'on':''}" data-g="${g}">${g}</button>`).join('');
+ $('#count').textContent=r.length+(r.length===1?' título':' títulos');
+ $('#results').innerHTML=r.length?r.map(tile).join(''):'<div class="empty">Nada encontrado. Tente outro nome ou gênero.</div>';}
+
+/* Minha lista */
+const ST={w:'Assistindo',p:'Quero ver',d:'Concluído'};let tab='w';
+function list(){const e=Object.entries(S.l);
+ const eps=e.reduce((n,[i,m])=>n+(m.e||0),0);
+ $('#stats').innerHTML=`<div><b>${e.length}</b><span>na lista</span></div><div><b>${e.filter(([,m])=>m.s==='d').length}</b><span>concluídos</span></div><div><b>${Math.round(eps*24/60)}h</b><span>assistidas*</span></div>`;
+ $('#seg').innerHTML=Object.entries(ST).map(([k,v])=>`<button data-t="${k}" class="${k===tab?'on':''}">${v}</button>`).join('');
+ const it=e.filter(([,m])=>m.s===tab);
+ $('#mylist').innerHTML=(it.length?it.map(([i,m])=>{const a=by(i);const p=Math.round((m.e||0)/a.ep*100);
+  return `<button class="li" data-id="${i}"><div class="pv">${art(a)}${cov(a)}</div><div class="m"><b>${esc(a.t)}</b><small>${a.tp==='Filme'?'Filme':`Episódio ${m.e||0} de ${a.ep}`}${m.r?' · '+'★'.repeat(m.r):''}</small><div class="bar"><i style="width:${p}%"></i></div></div></button>`}).join('')
+  :`<div class="empty">Nada em "${ST[tab]}" ainda. Toque num anime e escolha um status.</div>`)+'<p class="count">* estimativa de 24 min por episódio.</p>';}
+
+/* Detalhes */
+function open(id){const a=by(id),m=S.l[id];
+ $('#panel').innerHTML=`<div class="top">${art(a,640,220,1)}${cov(a)}<button class="ib x" id="close" aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+ <div class="bd"><h3>${esc(a.t)}</h3><div class="meta"><span>${a.y}</span><span>${a.tp}</span>${a.tp==='Série'?`<span>${a.ep} episódios</span>`:''}<span>${esc(a.st)}</span>${a.g.map(g=>`<span>${esc(g)}</span>`).join('')}</div>
+ <p>${esc(a.d)}</p>
+ <div class="seg" style="margin-top:0">${Object.entries(ST).map(([k,v])=>`<button data-s="${k}" class="${m&&m.s===k?'on':''}">${v}</button>`).join('')}</div>
+ ${m&&a.tp==='Série'?`<div class="ep"><button class="ib" data-e="-1" aria-label="Menos um episódio">−</button><div class="m"><b>Episódio ${m.e||0} de ${a.ep}</b><div class="bar"><i style="width:${(m.e||0)/a.ep*100}%"></i></div></div><button class="ib" data-e="1" aria-label="Mais um episódio">+</button></div>`:''}
+ ${m?`<div class="stars">${[1,2,3,4,5].map(n=>`<button data-r="${n}" class="${(m.r||0)>=n?'on':''}" aria-label="${n} estrelas">★</button>`).join('')}<small>Sua nota</small></div>
+ <div class="acts" style="margin-top:16px"><button class="btn gh" data-rm="${id}">Remover da lista</button></div>`:''}
+ </div>`;
+ $('#sheet').classList.add('on');$('#sheet').dataset.id=id;}
+function refresh(){home();search();list()}
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e.t);e.t=setTimeout(()=>e.classList.remove('on'),1800)}
+
+document.addEventListener('click',ev=>{const b=ev.target.closest('button');
+ if(ev.target.id==='shade'){$('#sheet').classList.remove('on');return}
+ if(!b)return;const d=b.dataset,cur=$('#sheet').dataset.id;
+ if(b.id==='close'){$('#sheet').classList.remove('on');return}
+ if(b.id==='rollBtn'){const pool=A.filter(a=>!S.l[a.id]||S.l[a.id].s==='p');const a=pool[Math.floor(Math.random()*pool.length)]||A[0];toast('A roleta escolheu: '+a.t);open(a.id);return}
+ if(d.v){document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+d.v));scrollTo(0,0);return}
+ if(d.f){fi=+d.f;hero();auto();return}
+ if(d.g){gs=d.g;search();return}
+ if(d.t){tab=d.t;list();return}
+ if(d.add){if(!S.l[d.add]){S.l[d.add]={s:'p',e:0};save();toast('Adicionado em "Quero ver"');refresh()}return}
+ if(d.s){const m=S.l[cur]||{e:0};m.s=d.s;const a=by(cur);if(d.s==='d')m.e=a.ep;S.l[cur]=m;save();refresh();open(cur);toast('Status: '+ST[d.s]);return}
+ if(d.e){const m=S.l[cur],a=by(cur);m.e=Math.max(0,Math.min(a.ep,(m.e||0)+ +d.e));if(m.e===a.ep)m.s='d';else if(m.e>0&&m.s!=='w')m.s='w';save();refresh();open(cur);return}
+ if(d.r){S.l[cur].r=+d.r;save();refresh();open(cur);return}
+ if(d.rm){delete S.l[d.rm];save();refresh();$('#sheet').classList.remove('on');toast('Removido da lista');return}
+ if(d.id){open(d.id)}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#sheet').classList.remove('on')});
+$('#q').addEventListener('input',search);
+refresh();auto();loadCovers();
+setTimeout(()=>$('#splash').classList.add('out'),1400);
+if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.host)){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+}
+</script>
+</body>
+</html>
