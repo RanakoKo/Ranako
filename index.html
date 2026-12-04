@@ -192,6 +192,12 @@ nav .on{color:var(--acc)}
 .stars button{width:40px;height:40px;border:0;background:none;font-size:26px;color:var(--line);padding:0}
 .stars .on{color:#ffb21e}
 .stars small{color:var(--mute);margin-left:6px}
+.tr{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000;margin:4px 0 8px}
+.tr iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.trb{position:absolute;inset:0;width:100%;border:0;background:#111 center/cover;display:grid;place-items:center}
+.trb span{width:64px;height:64px;border-radius:50%;background:var(--acc);color:#fff;font-size:24px;display:grid;place-items:center;padding-left:4px;box-shadow:0 6px 24px rgba(0,0,0,.5)}
+.trl{display:flex;justify-content:space-between;align-items:center;margin:0 0 16px;font-size:14px}
+.trl a{color:var(--cy);font-weight:600;min-height:44px;display:flex;align-items:center}
 #toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:40;opacity:0;transition:opacity .25s;pointer-events:none}
 #toast.on{opacity:1}
 </style>
@@ -255,13 +261,14 @@ const keep=()=>{try{localStorage.setItem('ranako-cv',JSON.stringify(CV))}catch(e
 async function aniList(ids){
  const byMal={};ids.forEach(id=>byMal[MAL[id]]=id);
  for(let k=0;k<ids.length;k+=50){const part=ids.slice(k,k+50).map(id=>MAL[id]);
-  const q=`query{Page(perPage:50){media(idMal_in:[${part.join(',')}],type:ANIME){idMal episodes coverImage{extraLarge large}}}}`;
+  const q=`query{Page(perPage:50){media(idMal_in:[${part.join(',')}],type:ANIME){idMal episodes trailer{id site} coverImage{extraLarge large}}}}`;
   try{const r=await getJSON('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({query:q})});
    const j=await r.json(),list=(j.data&&j.data.Page&&j.data.Page.media)||[];
    list.forEach(m=>{const id=byMal[m.idMal];if(!id)return;const a=by(id);
     if(m.episodes>0&&a.tp!=='Filme')a.ep=m.episodes;
     const src=m.coverImage&&(m.coverImage.extraLarge||m.coverImage.large);
-    if(src&&/^https:\/\//.test(src)){CV[id]={...(CV[id]||{}),i:src,ep:m.episodes||0,t:Date.now(),alt:1};paint(id)}});
+    if(src&&/^https:\/\//.test(src)){CV[id]={...(CV[id]||{}),i:src,ep:m.episodes||0,t:Date.now(),alt:1,v:2};paint(id)}
+    if(m.trailer&&m.trailer.site==='youtube'&&/^[\w-]{6,20}$/.test(m.trailer.id))CV[id]={...(CV[id]||{}),tr:m.trailer.id,v:2};});
    keep();
   }catch(e){}
   await wait(300);
@@ -270,7 +277,7 @@ let busy=0;
 /* 1) capas de todos os animes numa única consulta ao AniList (pelo ID do MyAnimeList)
    2) depois, notas do MyAnimeList pela Jikan, em segundo plano; se a Jikan não responder, desiste logo */
 async function loadCovers(){if(busy)return;busy=1;
- const old=a=>!CV[a.id]||!CV[a.id].i||Date.now()-CV[a.id].t>7*864e5;
+ const old=a=>!CV[a.id]||!CV[a.id].i||CV[a.id].v!==2||Date.now()-CV[a.id].t>7*864e5;
  await aniList(A.filter(old).map(a=>a.id));
  let miss=0;
  for(const a of A.filter(a=>!CV[a.id]||!CV[a.id].s)){
@@ -281,6 +288,7 @@ async function loadCovers(){if(busy)return;busy=1;
    const src=(im.webp&&im.webp.large_image_url)||(im.jpg&&im.jpg.large_image_url);
    const c=CV[a.id]||{};
    CV[a.id]={...c,s:d.score||c.s||0,t:c.t||Date.now()};
+   const yt=d.trailer&&d.trailer.youtube_id;if(!c.tr&&yt&&/^[\w-]{6,20}$/.test(yt))CV[a.id].tr=yt;
    if(!c.i&&src&&/^https:\/\//.test(src))CV[a.id].i=src;
    keep();paint(a.id);
   }catch(e){if(++miss>2)break}
@@ -346,10 +354,15 @@ function list(){const e=Object.entries(S.l);
   :`<div class="empty">Nada em "${ST[tab]}" ainda. Toque num anime e escolha um status.</div>`)+'<p class="count">* estimativa de 24 min por episódio.</p>';}
 
 /* Detalhes */
+function trailer(a){const c=CV[a.id]||{},q=encodeURIComponent(a.t+' trailer oficial');
+ if(c.tr)return `<div class="tr" id="tr"><button class="trb" data-play="${a.id}" style="background-image:url(https://i.ytimg.com/vi/${c.tr}/hqdefault.jpg)" aria-label="Assistir trailer"><span>▶</span></button></div>
+ <div class="trl"><b>Trailer</b><a href="https://www.youtube.com/watch?v=${c.tr}" target="_blank" rel="noopener">Abrir no YouTube</a></div>`;
+ return `<div class="trl"><b>Trailer</b><a href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener">Procurar no YouTube</a></div>`;}
 function open(id){const a=by(id),m=S.l[id];
  $('#panel').innerHTML=`<div class="top">${art(a,640,220,1)}${cov(a)}<button class="ib x" id="close" aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
  <div class="bd"><h3>${esc(a.t)}</h3><div class="meta"><span>${a.y}</span><span>${a.tp}</span>${a.tp!=='Filme'?`<span>${a.ep} episódios</span>`:''}<span>${esc(a.st)}</span>${a.g.map(g=>`<span>${esc(g)}</span>`).join('')}</div>
  <p>${esc(a.d)}</p>
+ ${trailer(a)}
  <div class="seg" style="margin-top:0">${Object.entries(ST).map(([k,v])=>`<button data-s="${k}" class="${m&&m.s===k?'on':''}">${v}</button>`).join('')}</div>
  ${m&&a.tp!=='Filme'?`<div class="ep"><button class="ib" data-e="-1" aria-label="Menos um episódio">−</button><div class="m"><b>Episódio ${m.e||0} de ${a.ep}</b><div class="bar"><i style="width:${(m.e||0)/a.ep*100}%"></i></div></div><button class="ib" data-e="1" aria-label="Mais um episódio">+</button></div>`:''}
  ${m?`<div class="stars">${[1,2,3,4,5].map(n=>`<button data-r="${n}" class="${(m.r||0)>=n?'on':''}" aria-label="${n} estrelas">★</button>`).join('')}<small>Sua nota</small></div>
@@ -374,6 +387,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button');
  if(d.e){const m=S.l[cur],a=by(cur);m.e=Math.max(0,Math.min(a.ep,(m.e||0)+ +d.e));if(m.e===a.ep)m.s='d';else if(m.e>0&&m.s!=='w')m.s='w';save();refresh();open(cur);return}
  if(d.r){S.l[cur].r=+d.r;save();refresh();open(cur);return}
  if(d.rm){delete S.l[d.rm];save();refresh();$('#sheet').classList.remove('on');toast('Removido da lista');return}
+ if(d.play){const c=CV[d.play];if(c&&c.tr)$('#tr').innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${c.tr}?autoplay=1&rel=0&playsinline=1" title="Trailer" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;return}
  if(d.id){open(d.id)}
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#sheet').classList.remove('on')});
