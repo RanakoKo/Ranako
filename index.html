@@ -288,6 +288,9 @@ nav .on{color:var(--acc)}
 .aerr{color:var(--acc);font-size:14px;margin-top:10px;min-height:1em}
 .alink{border:0;background:none;color:var(--cy);font-weight:600;padding:12px 0;min-height:44px}
 .anote{font-size:13px;color:var(--mute);margin-top:14px}
+.gbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:50px;border-radius:12px;border:1px solid var(--line);background:#fff;color:#1f1f1f;font-weight:600;font-size:16px}
+.gbtn svg{width:22px;height:22px}
+.or{display:flex;align-items:center;gap:10px;margin:16px 0 0;color:var(--mute);font-size:13px}.or::before,.or::after{content:'';flex:1;height:1px;background:var(--line)}
 </style>
 <div id="dr" hidden role="dialog" aria-modal="true" aria-label="Menu do Ranako">
   <div class="dsh" id="drShade"></div>
@@ -754,7 +757,7 @@ $('#q').addEventListener('input',()=>{lim=30;search()});
 refresh();auto();loadCovers();
 /* ===== Contas (Firebase): login, cadastro e lista salva na nuvem ===== */
 /* Cole aqui a configuração do seu projeto Firebase (Configurações do projeto > Seus apps > Web) */
-const FB_CONFIG=null;
+const FB_CONFIG={apiKey:"AIzaSyCy4rQzfODcz1BJvC8nk5a-jMRhAgfHKSc",authDomain:"ranako-85f42.firebaseapp.com",projectId:"ranako-85f42",storageBucket:"ranako-85f42.firebasestorage.app",messagingSenderId:"731505802575",appId:"1:731505802575:web:2c2c40bbb1fcd74065d93a"};
 var AUTH={user:null,sync:''};let authTab='in',fbWait=null,pushT=null,pulling=false;
 function loadJs(src){return new Promise((res,rej)=>{const sc=document.createElement('script');sc.src=src;sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)})}
 function fbReady(){if(!FB_CONFIG)return Promise.reject({code:'nocfg'});if(fbWait)return fbWait;
@@ -768,7 +771,7 @@ function authMsg(e){const c=(e&&e.code)||'';return({
  'auth/wrong-password':'Senha incorreta.','auth/invalid-credential':'E-mail ou senha incorretos.','auth/invalid-login-credentials':'E-mail ou senha incorretos.',
  'auth/email-already-in-use':'Já existe uma conta com esse e-mail. Tente entrar.','auth/weak-password':'A senha precisa ter pelo menos 6 caracteres.',
  'auth/too-many-requests':'Muitas tentativas. Espere um pouco e tente de novo.','auth/network-request-failed':'Sem conexão com a internet.',
- 'auth/unauthorized-domain':'Este site ainda não foi autorizado no Firebase.','nocfg':'O login ainda não foi configurado.'}[c])||'Não deu certo agora. Tente de novo.'}
+ 'auth/unauthorized-domain':'O login com Google ainda não foi liberado para este site. Use e-mail e senha por enquanto.','nocfg':'O login ainda não foi configurado.'}[c])||'Não deu certo agora. Tente de novo.'}
 const dataPack=()=>({l:S.l,h:S.h.slice(0,300),cfg:S.cfg,yt:S.yt||{},w:S.w||{},updated:Date.now()});
 function mergeIn(d){if(!d)return;const L={...(d.l||{})};
  for(const id in S.l){const a=S.l[id],c=L[id];if(!c||(a.e||0)>=(c.e||0))L[id]={...c,...a,e:Math.max(a.e||0,c?c.e||0:0),r:a.r||(c&&c.r)}}
@@ -828,6 +831,8 @@ function show(v){view=v;const b=$('#drBody');$('#drBack').hidden=v==='menu';$('#
  else if(v==='auth'){const up=authTab==='up';
   b.innerHTML=`<div class="atabs"><button data-atab="in" class="${up?'':'on'}">Entrar</button><button data-atab="up" class="${up?'on':''}">Criar conta</button></div>
   ${FB_CONFIG?'':'<p class="anote" style="margin-top:0">O login ainda está sendo configurado. Em breve você vai poder criar sua conta.</p>'}
+  <button class="gbtn" data-dr="google"><svg viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>${up?'Criar conta com Google':'Entrar com Google'}</button>
+  <div class="or"><span>ou com e-mail</span></div>
   <form class="af" id="authForm" novalidate>
    ${up?'<label for="aName">Nome</label><input id="aName" autocomplete="nickname" maxlength="30" placeholder="Como quer ser chamado">':''}
    <label for="aMail">E-mail</label><input id="aMail" type="email" autocomplete="email" inputmode="email" placeholder="voce@email.com">
@@ -872,6 +877,9 @@ $('#dr').addEventListener('click',async e=>{const b=e.target.closest('button');i
  if(k==='forgot'){const mail=AUTH.user?AUTH.user.email:($('#aMail')&&$('#aMail').value.trim());
   if(!mail){$('#aErr').textContent='Digite seu e-mail acima e toque de novo em "Esqueci minha senha".';return}
   try{await fbReady();await firebase.auth().sendPasswordResetEmail(mail);toast('Enviamos um link para '+mail)}catch(er){const el=$('#aErr');if(el)el.textContent=authMsg(er);else toast(authMsg(er))}return}
+ if(k==='google'){b.disabled=true;try{await fbReady();const pr=new firebase.auth.GoogleAuthProvider();pr.setCustomParameters({prompt:'select_account'});
+   try{await firebase.auth().signInWithPopup(pr)}catch(er){if(er&&(er.code==='auth/popup-blocked'||er.code==='auth/operation-not-supported-in-this-environment')){await firebase.auth().signInWithRedirect(pr);return}throw er}
+   show('menu')}catch(er){b.disabled=false;if(er&&er.code==='auth/popup-closed-by-user')return;const el=$('#aErr');if(el)el.textContent=authMsg(er);else toast(authMsg(er))}return}
  if(k==='logout'){try{await firebase.auth().signOut()}catch(er){}toast('Você saiu da conta');show('menu');return}
  if(k==='syncnow'){pushCloud(true);return}
  if(k.startsWith('go-')){closeDr();nav(k.slice(3));return}
