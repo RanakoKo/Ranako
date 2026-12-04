@@ -126,6 +126,21 @@ img.cv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-
 <section class="view on" id="v-home">
   <div class="hero" id="hero"></div>
   <div class="dots" id="dots"></div>
+  <style>
+  .daily{display:flex;gap:14px;align-items:center;margin:18px 0 0;padding:14px;border-radius:18px;background:var(--card);border:1px solid var(--line);position:relative;overflow:hidden}
+  .daily::after{content:'';position:absolute;right:-40px;top:-40px;width:140px;height:140px;border-radius:50%;background:radial-gradient(var(--acc),transparent 70%);opacity:.12;pointer-events:none}
+  .daily .pv{width:78px;flex:none;aspect-ratio:2/3;border-radius:12px;overflow:hidden;position:relative}
+  .daily .pv svg{width:100%;height:100%;display:block}
+  .daily .m{flex:1;min-width:0}
+  .daily small{display:flex;align-items:center;gap:6px;color:var(--cy);font-weight:600;font-size:13px}
+  .daily small svg{width:22px;height:22px;border-radius:50%}
+  .daily b{display:block;font-size:18px;line-height:1.2;margin:4px 0}
+  .daily p{margin:0 0 10px;color:var(--mute);font-size:14px;line-height:1.4}
+  .daily .btn{min-height:40px;font-size:14px}
+  .petal{position:fixed;top:-20px;z-index:70;width:12px;height:10px;border-radius:10px 0 10px 0;background:#ffb7c8;pointer-events:none;animation:fall linear forwards}
+  @keyframes fall{to{transform:translate(var(--dx),110vh) rotate(var(--r));opacity:.2}}
+  </style>
+  <div class="daily" id="daily"></div>
   <h2>Em alta no Ranako</h2><div class="row" id="rowTop"></div>
   <h2>Grátis e oficial no YouTube</h2>
   <div class="chans">
@@ -495,9 +510,17 @@ function diffLog(){const now=Date.now(),cur=S.l||{};
   if(!b)S.h.unshift({id,t:now,k:'add',s:a.s});
   else{if((a.e||0)>(b.e||0))S.h.unshift({id,t:now,k:'ep',from:(b.e||0)+1,to:a.e});
    if(a.s!==b.s&&!(a.s==='w'&&(a.e||0)>(b.e||0)))S.h.unshift({id,t:now,k:'st',s:a.s});
+   if(a.s==='d'&&b.s!=='d')setTimeout(()=>celebrate(id),250);
    if((a.r||0)!==(b.r||0)&&a.r)S.h.unshift({id,t:now,k:'rate',r:a.r})}}
  for(const id in prevL)if(!cur[id])S.h.unshift({id,t:now,k:'rm'});
  S.h=S.h.slice(0,500);prevL=JSON.parse(JSON.stringify(cur))}
+function celebrate(id){const a=by(id);if(!a)return;
+ toast(`Parabéns! Você concluiu ${a.t} 🌸`);
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const cols=['#ffb7c8','#ff8fa8','#ffd6e0','#fff0f4'];
+ for(let i=0;i<28;i++){const p=document.createElement('div');p.className='petal';p.style.left=Math.random()*100+'vw';p.style.background=cols[i%4];
+  p.style.setProperty('--dx',(Math.random()*160-80)+'px');p.style.setProperty('--r',(Math.random()*720-360)+'deg');
+  p.style.animationDuration=(2.2+Math.random()*1.8)+'s';p.style.animationDelay=(Math.random()*.6)+'s';document.body.appendChild(p);setTimeout(()=>p.remove(),4800)}}
 const save=()=>{diffLog();try{localStorage.setItem('ranako',JSON.stringify(S))}catch(e){}if(AUTH&&AUTH.user)pushCloud()};
 if(!Object.keys(S.l).length&&!S.seeded){prevL={frieren:{s:'w',e:9},sg:{s:'w',e:14},fmab:{s:'d',e:64,r:5}};S.l={frieren:{s:'w',e:9},sg:{s:'w',e:14},fmab:{s:'d',e:64,r:5}};S.seeded=1;save()}
 
@@ -636,7 +659,14 @@ const feat=['frieren','jjk','sxf','vinland'];let fi=0,ft;
 function hero(){const a=by(feat[fi]);
  $('#hero').innerHTML=`<div class="art">${art(a,800,420,1)}${cov(a)}</div><div class="tx"><small>Destaque da semana</small><h1>${esc(a.t)}</h1><p>${esc(a.d)}</p><div class="acts"><button class="btn" data-id="${a.id}">Ver detalhes</button><button class="btn gh" data-add="${a.id}">${S.l[a.id]?'Na sua lista ✓':'+ Minha lista'}</button></div></div>`;
  $('#dots').innerHTML=feat.map((_,i)=>`<button aria-label="Destaque ${i+1}" data-f="${i}" class="${i===fi?'on':''}"><i></i></button>`).join('');}
-function home(){hero();
+/* Anime do dia: a Shinobu escolhe um por dia, igual para todo mundo */
+function daily(){const d=new Date(),key=d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate();
+ let x=key;const rnd=()=>{x=(x*1103515245+12345)%2147483648;return x/2147483648};
+ let a=A[Math.floor(rnd()*A.length)];for(let k=0;k<20&&S.l[a.id]&&S.l[a.id].s==='d';k++)a=A[Math.floor(rnd()*A.length)];
+ const F=['Já assisti mil vezes nos meus sonhos de IA ✨','Perfeito para hoje, confia!','Esse aqui tem a minha aprovação oficial 💫','Se você ainda não viu, hoje é o dia!','Pega a pipoca, essa é boa!','Meu palpite do dia, não me decepcione 😄','Uma escolha com muito carinho para você.'];
+ const fr=F[Math.floor(rnd()*F.length)],m=S.l[a.id];
+ $('#daily').innerHTML=`<div class="pv">${art(a)}${cov(a)}</div><div class="m"><small><svg viewBox="36 30 128 128"><use href="#shinobu" width="200" height="200"/></svg>Anime do dia da Shinobu</small><b>${esc(a.t)}</b><p>${esc(fr)}${m?` Ele já está na sua lista como "${ST[m.s]}".`:''}</p><button class="btn" data-id="${a.id}">Ver anime</button></div>`}
+function home(){hero();daily();
  $('#rowTop').innerHTML=['frieren','sololeveling','dandadan','jjk','kusuriya','kaiju8','csm','oshinoko','sxf','bluelock'].map(i=>tile(by(i))).join('');
  const cont=Object.entries(S.l).filter(([,m])=>m.s==='w').map(([i])=>by(i));
  $('#rowCont').innerHTML=cont.length?cont.map(tile).join(''):'<div class="empty">Marque um anime como "Assistindo" para ele aparecer aqui.</div>';
