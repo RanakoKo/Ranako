@@ -394,7 +394,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#sheet').classLis
 $('#q').addEventListener('input',()=>{lim=30;search()});
 refresh();auto();loadCovers();
 setTimeout(()=>$('#splash').classList.add('out'),1400);
-if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.host)){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{})}
+if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.host)){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!window.__rl){window.__rl=1;location.reload()}})}
 }
 </script>
 </body>
