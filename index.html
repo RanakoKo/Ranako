@@ -988,7 +988,7 @@ const GA={acao:'Ação',luta:'Ação',aventura:'Aventura',fantasia:'Fantasia',ma
 const say=(html,recs)=>{const d=document.createElement('div');d.className='msg sh';d.innerHTML=html+(recs&&recs.length?`<div class="recs">${recs.map(a=>`<button data-shopen="${a.id}"><div class="pv">${art(a)}${cov(a)}</div><span>${esc(a.t)}<small>${a.y} · ${esc(a.g.slice(0,2).join(', '))}</small></span></button>`).join('')}</div>`:'');log.appendChild(d);log.scrollTop=log.scrollHeight};
 const me=t=>{const d=document.createElement('div');d.className='msg me';d.textContent=t;log.appendChild(d);log.scrollTop=log.scrollHeight};
 const quick=q=>{$('#shQuick').innerHTML=q.map(x=>`<button data-shq="${esc(x)}">${esc(x)}</button>`).join('')};
-const QD=['Me recomenda algo','Continuar assistindo','Sortear um anime','Meu progresso','Como assistir grátis?','Ajuda'];
+const QD=['Me recomenda algo','Fazer um quiz','Próximos lançamentos','Continuar assistindo','Sortear um anime','Meu progresso','Quem criou o Ranako?','Ajuda'];
 const pick=(arr,n)=>[...arr].sort(()=>Math.random()-.5).slice(0,n);
 const notMine=a=>!S.l[a.id];
 function favGenres(){const c={};Object.keys(S.l).forEach(id=>{const a=by(id);if(a)a.g.forEach(g=>c[g]=(c[g]||0)+(S.l[id].r||3))});return Object.entries(c).sort((x,y)=>y[1]-x[1]).map(x=>x[0])}
@@ -999,7 +999,40 @@ function findAnime(t){const x=' '+N(t)+' ';let best=null,bl=0;
  if(best)return best;
  let sc=null;for(const w of x.trim().split(' ')){const l=TOK[w];if(l&&w.length>=4&&!STOP.has(w)&&(!sc||l.length<sc.length))sc=l}
  return sc&&sc.length<=3?sc[0]:null}
+/* --- mini quiz --- */
+let QZ=null;
+function qzMake(){const pool=pick(A,40),qs=[];
+ for(const a of pool){if(qs.length>=5)break;const kind=qs.length%3;
+  if(kind===0){const wrong=pick(A.filter(x=>x.id!==a.id&&x.tp===a.tp),3);qs.push({q:`Qual anime tem esta história?<br><i>"${esc(a.d)}"</i>`,ops:pick([a.t,...wrong.map(x=>x.t)],4),ok:a.t,id:a.id})}
+  else if(kind===1){const ys=new Set([a.y]);while(ys.size<4){const d=[-6,-4,-3,-2,2,3,4,6][Math.floor(Math.random()*8)];if(a.y+d<=new Date().getFullYear())ys.add(a.y+d)}
+   qs.push({q:`Em que ano estreou <b>${esc(a.t)}</b>?`,ops:pick([...ys].map(String),4),ok:String(a.y),id:a.id})}
+  else{const st=[...new Set(A.map(x=>x.st).filter(x=>x!==a.st&&!x.includes(a.st.split(' ')[0])))];qs.push({q:`Qual estúdio animou <b>${esc(a.t)}</b>?`,ops:pick([a.st,...pick(st,3)],4),ok:a.st,id:a.id})}}
+ return{qs,i:0,pts:0}}
+function qzAsk(){const x=QZ.qs[QZ.i];say(`<b>Pergunta ${QZ.i+1} de ${QZ.qs.length}</b><br>${x.q}<div class="recs">${x.ops.map(o=>`<button data-qz="${esc(o)}"><span>${esc(o)}</span></button>`).join('')}</div>`);
+ quick(['Parar o quiz'])}
+function qzAnswer(v,btn){if(!QZ)return;const x=QZ.qs[QZ.i];btn.closest('.recs').querySelectorAll('button').forEach(b=>b.disabled=true);me(v);
+ const ok=v===x.ok;if(ok)QZ.pts++;
+ say(ok?['Acertou! 🎉','Isso aí!','Mandou bem!','Exatamente!'][QZ.i%4]:`Quase! A resposta certa era <b>${esc(x.ok)}</b>.`);
+ QZ.i++;if(QZ.i<QZ.qs.length)setTimeout(qzAsk,700);
+ else{const p=QZ.pts,n=QZ.qs.length;QZ=null;quick(['Fazer outro quiz','Me recomenda algo','Ajuda']);
+  setTimeout(()=>say(`Fim do quiz! Você acertou <b>${p} de ${n}</b>. ${p===n?'Perfeito, você é um verdadeiro otaku! 🏆':p>=3?'Muito bom!':'Bora assistir mais anime para a próxima, hein?'}`),700)}}
+/* --- próximos lançamentos (AniList) --- */
+async function upcoming(t){const now=new Date(),cy=now.getFullYear(),m=t.match(/\b(20\d\d)\b/),yr=m?+m[1]:null;
+ if(yr&&yr<cy){say(`Os animes de ${yr} já foram lançados 😊 Quer ver os que estão chegando agora?`);quick(['Próximos lançamentos','Me recomenda algo']);return}
+ const vars=yr&&yr>cy?{y:yr}:{};
+ const fy=yr&&yr>cy;const q=`query${fy?'($y:Int)':''}{Page(perPage:8){media(type:ANIME,status:NOT_YET_RELEASED,sort:POPULARITY_DESC,isAdult:false${fy?',seasonYear:$y':''}){title{romaji english} format season seasonYear startDate{year month day} coverImage{large} idMal}}}`;
+ try{const r=await getJSON('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({query:q,variables:vars})});
+  const L=(((await r.json()).data||{}).Page||{}).media||[];if(!L.length)throw 0;
+  const SE={WINTER:'inverno (jan)',SPRING:'primavera (abr)',SUMMER:'verão (jul)',FALL:'outono (out)'},MES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+  const when=x=>x.startDate&&x.startDate.year?(x.startDate.month?`${x.startDate.day?x.startDate.day+' de ':''}${MES[x.startDate.month-1]} de ${x.startDate.year}`:x.startDate.year):(x.season&&x.seasonYear?`${SE[x.season]} de ${x.seasonYear}`:'data a anunciar');
+  const inCat=L.map(x=>A.find(a=>MAL[a.id]&&MAL[a.id]===x.idMal)).filter(Boolean);
+  say(`Os animes mais esperados que ${yr&&yr>cy?'saem em '+yr:'ainda vão estrear'}, segundo o AniList:<br>`+L.map(x=>`• <b>${esc(x.title.english||x.title.romaji)}</b> · ${esc(when(x))}${x.format==='MOVIE'?' (filme)':''}`).join('<br>')+`<br><small style="color:var(--mute)">Datas podem mudar. Dados do AniList.</small>`,inCat.slice(0,3))}
+ catch(e){say('Não consegui buscar os lançamentos agora 😥 Tente de novo em alguns segundos.')}}
 function reply(raw){const t=N(raw);
+ if(QZ&&/parar|sair|cancel/.test(t)){QZ=null;quick(QD);return say('Quiz encerrado. Quando quiser, é só pedir outro!')}
+ if(/quiz|quis|teste|desafio|pergunta pra mim|me pergunta|jogar/.test(t)){QZ=qzMake();say('Bora! São 5 perguntas sobre os animes do Ranako. Toque na resposta certa 👇');setTimeout(qzAsk,500);return}
+ if(/quem (criou|fez|desenvolveu|e o dono|e o criador)|criador|criadora|dono do (site|app)|quem programou|autor do (site|app)/.test(t))return say('O Ranako foi criado por <b>Akodachi</b> ✨ Eu sou a Shinobu, a assistente que mora aqui no cantinho do app.');
+ if(/lanca|lancamento|estreia|estrear|vai sair|vao sair|proxima temporada|proximos animes|em breve|novos animes|20\d\d/.test(t)&&/anime|lanc|estre|sair|20\d\d|temporada/.test(t)&&!findAnime(raw))return upcoming(t);
  if(!t)return;
  if(/^(oi|ola|eai|e ai|hey|bom dia|boa tarde|boa noite|salve)\b/.test(t))return say('Oi! Eu sou a Shinobu 💫 Posso recomendar animes, achar um título, mostrar seu progresso ou explicar como usar o Ranako. O que você quer?');
  if(/obrigad|valeu|vlw|brigad/.test(t))return say('De nada! Se precisar, é só me chamar aqui no cantinho.');
@@ -1033,7 +1066,7 @@ function reply(raw){const t=N(raw);
 const HIST=[];let lastAI=0;
 function sysPrompt(){const mine=Object.entries(S.l).map(([i,m])=>{const a=by(i);return a?`${a.t} (${ST[m.s]}${m.e?', ep '+m.e:''})`:''}).filter(Boolean).join('; ')||'vazia';
  return `Você é a Shinobu, assistente virtual do Ranako, um app de animes. Personalidade: simpática, animada e gentil, fã de anime e tecnologia. Fale português do Brasil de forma natural e use no máximo um emoji por resposta. Seja breve (até cerca de 120 palavras), a não ser que peçam detalhes. Pode conversar sobre qualquer assunto: animes, mangás, cultura japonesa, curiosidades, estudos, tecnologia e dia a dia. Evite spoilers, a menos que a pessoa peça.
-Limites que você sempre segue: não produza conteúdo sexual ou sugestivo; nada de violência explícita, ódio, assédio, nem ajuda com atos perigosos ou ilegais; não ajude com pirataria e indique serviços oficiais (Crunchyroll, Netflix, canais oficiais no YouTube); não peça nem guarde dados pessoais como endereço, telefone, senhas ou documentos; sobre saúde, dinheiro ou leis dê só informações gerais e recomende um profissional; se alguém parecer em crise ou falar em se machucar, responda com carinho e indique o CVV (ligue 188 ou acesse cvv.org.br) e uma pessoa de confiança. Se não souber algo, diga que não sabe e não invente. Você é uma IA, não uma pessoa, e não é personagem de outra obra.
+Limites que você sempre segue: não produza conteúdo sexual ou sugestivo; nada de violência explícita, ódio, assédio, nem ajuda com atos perigosos ou ilegais; não ajude com pirataria e indique serviços oficiais (Crunchyroll, Netflix, canais oficiais no YouTube); não peça nem guarde dados pessoais como endereço, telefone, senhas ou documentos; sobre saúde, dinheiro ou leis dê só informações gerais e recomende um profissional; se alguém parecer em crise ou falar em se machucar, responda com carinho e indique o CVV (ligue 188 ou acesse cvv.org.br) e uma pessoa de confiança. Se não souber algo, diga que não sabe e não invente. Você é uma IA, não uma pessoa, e não é personagem de outra obra. O Ranako foi criado por Akodachi.
 Sobre o app: tem ${A.length} animes; cada anime tem trailer, temporadas, lista de episódios, filmes e o quadro "Assistir grátis no app" com vídeos oficiais do YouTube no Ranako Player; "Minha lista" guarda status e progresso; o botão de dado sorteia um anime; em Explorar dá para buscar, filtrar por gênero e recarregar capas.
 Alguns animes do catálogo: ${A.slice(0,140).map(a=>a.t).join(', ')}.
 Lista da pessoa: ${mine}.`}
@@ -1063,6 +1096,7 @@ $('#shBtn').addEventListener('click',()=>$('#sh').hidden?openSh():($('#sh').hidd
 $('#shClose').addEventListener('click',()=>$('#sh').hidden=true);
 $('#shForm').addEventListener('submit',e=>{e.preventDefault();e.stopPropagation();const v=$('#shIn').value.trim();if(!v)return;$('#shIn').value='';send(v)});
 $('#sh').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.qz!==undefined){qzAnswer(b.dataset.qz,b);return}
  if(b.dataset.shq){send(b.dataset.shq);return}
  if(b.dataset.shputer){b.disabled=true;loadPuter().then(()=>puter.auth.isSignedIn()?1:puter.auth.signIn()).then(()=>{puterOn=true;say('IA reserva ativada! Pode mandar sua pergunta de novo 💫')}).catch(()=>{b.disabled=false;say('Não deu para ativar agora. Tente de novo mais tarde.')});return}
  if(b.dataset.shopen){open(b.dataset.shopen);if(innerWidth<700)$('#sh').hidden=true}});
