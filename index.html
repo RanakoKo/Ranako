@@ -277,7 +277,14 @@ nav .on{color:var(--acc)}
 .cred a{color:var(--cy)}
 .danger{color:var(--acc)!important;border-color:var(--acc)!important}
 .acc{display:flex;align-items:center;gap:12px;width:100%;padding:14px;border-radius:16px;border:1px solid var(--line);background:var(--card);text-align:left;margin:4px 0 6px}
-.acc .av{width:46px;height:46px;border-radius:50%;flex:none;background:var(--acc);color:#fff;display:grid;place-items:center;font-weight:800;font-size:19px}
+.acc .av img,.pfp .av img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
+.pfp{display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px 0 6px}
+.pfp .av{width:96px;height:96px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;font-weight:800;overflow:hidden}
+.pfBtns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.presets{display:flex;gap:7px;justify-content:center;margin-top:6px;flex-wrap:wrap}
+.presets button{width:44px;height:44px;border-radius:50%;border:2px solid var(--line);padding:0;overflow:hidden;background:var(--card)}
+.presets img{width:100%;height:100%;display:block}
+.acc .av{overflow:hidden;width:46px;height:46px;border-radius:50%;flex:none;background:var(--acc);color:#fff;display:grid;place-items:center;font-weight:800;font-size:19px}
 .acc b{display:block;font-size:16px}.acc small{color:var(--mute);font-size:13px}
 .atabs{display:flex;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;margin:6px 0 16px}
 .atabs button{flex:1;min-height:42px;border:0;border-radius:10px;background:none;font-weight:600;color:var(--mute)}
@@ -772,11 +779,13 @@ function authMsg(e){const c=(e&&e.code)||'';return({
  'auth/email-already-in-use':'Já existe uma conta com esse e-mail. Tente entrar.','auth/weak-password':'A senha precisa ter pelo menos 6 caracteres.',
  'auth/too-many-requests':'Muitas tentativas. Espere um pouco e tente de novo.','auth/network-request-failed':'Sem conexão com a internet.',
  'auth/unauthorized-domain':'O login com Google ainda não foi liberado para este site. Use e-mail e senha por enquanto.','nocfg':'O login ainda não foi configurado.'}[c])||'Não deu certo agora. Tente de novo.'}
-const dataPack=()=>({l:S.l,h:S.h.slice(0,300),cfg:S.cfg,yt:S.yt||{},w:S.w||{},updated:Date.now()});
+const okPhoto=x=>typeof x==='string'&&x.length<400000&&/^data:image\/(jpeg|png|webp|svg\+xml);base64,[A-Za-z0-9+/=]+$/.test(x)&&(!/svg/.test(x.slice(0,20))||PRESETS.includes(x));
+const dataPack=()=>({photo:okPhoto(S.photo)?S.photo:'',photoT:S.photoT||0,l:S.l,h:S.h.slice(0,300),cfg:S.cfg,yt:S.yt||{},w:S.w||{},updated:Date.now()});
 function mergeIn(d){if(!d)return;const L={...(d.l||{})};
  for(const id in S.l){const a=S.l[id],c=L[id];if(!c||(a.e||0)>=(c.e||0))L[id]={...c,...a,e:Math.max(a.e||0,c?c.e||0:0),r:a.r||(c&&c.r)}}
  for(const id in L){if(!by(id))delete L[id];else if(!L[id].r)delete L[id].r}
  const seen=new Set(),H=[...(d.h||[]),...S.h].filter(x=>{const k=x.id+x.t+x.k;if(seen.has(k)||!by(x.id))return false;seen.add(k);return true}).sort((x,y)=>y.t-x.t).slice(0,500);
+ if((d.photoT||0)>(S.photoT||0)){S.photo=okPhoto(d.photo)?d.photo:'';S.photoT=d.photoT||0}
  S.l=L;S.h=H;S.cfg=Object.assign(S.cfg,d.cfg||{});S.yt={...(d.yt||{}),...(S.yt||{})};S.w={...(d.w||{}),...(S.w||{})};}
 async function pullCloud(){const u=AUTH.user;if(!u)return;pulling=true;AUTH.sync='Sincronizando…';
  try{const doc=await firebase.firestore().collection('users').doc(u.uid).get();mergeIn(doc.exists?doc.data():null);
@@ -788,8 +797,25 @@ async function pushCloud(now){const u=AUTH.user;if(!u||pulling)return;clearTimeo
   AUTH.sync='Salvo na nuvem às '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}catch(e){AUTH.sync='Erro ao salvar na nuvem: tente de novo'}
   const el=$('#syncInfo');if(el)el.textContent=AUTH.sync;if(now)toast(AUTH.sync)};
  if(now)return go();pushT=setTimeout(go,2000)}
+/* avatares prontos: desenhos originais do Ranako, gerados aqui mesmo */
+const PRESETS=(()=>{const mk=(bg,fg,shape)=>'data:image/svg+xml;base64,'+btoa(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><rect width="96" height="96" fill="${bg}"/>${shape(fg)}</svg>`);
+ return[mk('#ff4b3e','#0f1216',f=>`<circle cx="48" cy="48" r="30" fill="none" stroke="${f}" stroke-width="6"/><path d="M38 66V30h15c8 0 13 5 13 11 0 5-3 9-8 10l10 15h-9l-9-14h-3v14zm9-21h6c4 0 6-2 6-4s-2-4-6-4h-6z" fill="${f}"/>`),
+  mk('#4fd1e8','#0f1216',f=>`<path d="M48 18l8 20 22 2-17 14 5 22-18-12-18 12 5-22-17-14 22-2z" fill="${f}"/>`),
+  mk('#1c2430','#ff8fb1',f=>`<g fill="${f}"><ellipse cx="48" cy="30" rx="9" ry="14"/><ellipse cx="48" cy="66" rx="9" ry="14"/><ellipse cx="30" cy="48" rx="14" ry="9"/><ellipse cx="66" cy="48" rx="14" ry="9"/></g><circle cx="48" cy="48" r="8" fill="#ffd166"/>`),
+  mk('#2a2140','#ffd166',f=>`<path d="M58 20a30 30 0 1 0 18 46A26 26 0 0 1 58 20z" fill="${f}"/><circle cx="70" cy="28" r="3" fill="#fff"/><circle cx="78" cy="44" r="2" fill="#fff"/>`),
+  mk('#0f1216','#ff4b3e',f=>`<path d="M48 14c10 14 22 22 22 38a22 22 0 0 1-44 0c0-8 4-14 8-18 0 8 4 12 8 12-2-12 2-22 6-32z" fill="${f}"/><path d="M48 46c5 6 10 10 10 16a10 10 0 0 1-20 0c0-6 5-10 10-16z" fill="#ffd166"/>`),
+  mk('#e9ecef','#1c2430',f=>`<circle cx="48" cy="40" r="16" fill="${f}"/><path d="M18 84c4-16 16-24 30-24s26 8 30 24z" fill="${f}"/><path d="M30 34l6-14 6 10M66 34l-6-14-6 10" fill="${f}"/>`)]})();
+function setPhoto(x){S.photo=x||'';S.photoT=Date.now();save();window.dispatchEvent(new Event('ranako-auth'))}
+function fileToPhoto(file){return new Promise((res,rej)=>{if(!file||!/^image\//.test(file.type))return rej('tipo');if(file.size>15e6)return rej('grande');
+ const url=URL.createObjectURL(file),im=new Image();im.onload=()=>{const c=document.createElement('canvas'),S2=256;c.width=c.height=S2;const g=c.getContext('2d');
+  const m=Math.min(im.naturalWidth,im.naturalHeight),sx=(im.naturalWidth-m)/2,sy=(im.naturalHeight-m)/2;g.fillStyle='#fff';g.fillRect(0,0,S2,S2);g.drawImage(im,sx,sy,m,m,0,0,S2,S2);
+  URL.revokeObjectURL(url);let q=.85,d=c.toDataURL('image/jpeg',q);while(d.length>120000&&q>.4){q-=.15;d=c.toDataURL('image/jpeg',q)}res(d)};
+ im.onerror=()=>{URL.revokeObjectURL(url);rej('ler')};im.src=url})}
+document.addEventListener('change',async e=>{if(e.target.id!=='pfFile')return;try{const d=await fileToPhoto(e.target.files[0]);setPhoto(d);toast('Foto de perfil atualizada')}catch(er){toast(er==='grande'?'Essa imagem é grande demais':'Não consegui usar essa imagem. Tente outra.')}});
+function avatar(n,big){const st=big?' style="width:96px;height:96px;font-size:38px"':'';
+ return okPhoto(S.photo)?`<span class="av"${st}><img src="${S.photo}" alt="Foto de perfil"></span>`:`<span class="av"${st}>${esc(((n||'R')[0]||'R').toUpperCase())}</span>`}
 function accCard(){const u=AUTH.user;const n=u&&(u.displayName||u.email||'');
- return u?`<button class="acc" data-acc="1"><span class="av">${esc((n[0]||'R').toUpperCase())}</span><span><b>${esc(u.displayName||'Minha conta')}</b><small>${esc(u.email||'')}</small></span></button>`
+ return u?`<button class="acc" data-acc="1">${avatar(n)}<span><b>${esc(u.displayName||'Minha conta')}</b><small>${esc(u.email||'')}</small></span></button>`
   :`<button class="acc" data-acc="1"><span class="av" style="background:var(--line);color:var(--mute)">?</span><span><b>Entrar ou criar conta</b><small>Salve sua lista na nuvem</small></span></button>`}
 if(FB_CONFIG)fbReady().catch(()=>{});
 /* ===== Menu lateral: Menu, Configurações, Histórico e Créditos ===== */
@@ -844,7 +870,10 @@ function show(v){view=v;const b=$('#drBody');$('#drBack').hidden=v==='menu';$('#
   ${up?'':'<button class="alink" data-dr="forgot">Esqueci minha senha</button>'}
   <p class="anote">Com uma conta, sua lista, seu progresso e seu histórico ficam salvos na nuvem e aparecem em qualquer aparelho em que você entrar.</p>`}
  else if(v==='me'){const u=AUTH.user;if(!u){show('auth');return}
-  b.innerHTML=`${accCard()}
+  b.innerHTML=`<div class="pfp">${avatar(u.displayName||u.email,1)}<b style="font-size:18px">${esc(u.displayName||'Minha conta')}</b><small style="color:var(--mute)">${esc(u.email||'')}</small>
+   <div class="pfBtns"><label class="btn" style="display:inline-flex;align-items:center;cursor:pointer">Trocar foto<input type="file" id="pfFile" accept="image/*" hidden></label>${okPhoto(S.photo)?'<button class="btn gh" data-dr="pfdel">Remover foto</button>':''}</div>
+   <small style="color:var(--mute)">Ou escolha um avatar do Ranako:</small>
+   <div class="presets">${PRESETS.map((x,i)=>`<button data-pf="${i}" aria-label="Avatar ${i+1}"><img src="${x}" alt=""></button>`).join('')}</div></div>
   <div class="set"><span>Sincronização<small id="syncInfo">${AUTH.sync||'Tudo salvo na nuvem'}</small></span><button class="btn gh" data-dr="syncnow" style="min-height:40px">Sincronizar</button></div>
   <div class="dLabel">Perfil</div>
   <form class="af" id="nameForm"><label for="meName">Nome</label><input id="meName" maxlength="30" value="${esc(u.displayName||'')}"><button class="btn gh">Salvar nome</button></form>
@@ -872,6 +901,7 @@ $('#dr').addEventListener('click',async e=>{const b=e.target.closest('button');i
  if(b.dataset.cfg){const v=b.dataset.val;S.cfg[b.dataset.cfg]=b.dataset.cfg==='speed'?+v:v;save();if(b.dataset.cfg==='theme')applyTheme();if(b.dataset.cfg==='speed'){$('#plSpeed').value=String(+v)}show('cfg');return}
  if(b.dataset.tog){const t=b.dataset.tog;S.cfg[t]=!S.cfg[t];save();if(t==='shinobu'){$('#shBtn').hidden=!S.cfg.shinobu;if(!S.cfg.shinobu)$('#sh').hidden=true}if(t==='rotate')auto();show('cfg');return}
  if(b.dataset.atab){authTab=b.dataset.atab;show('auth');return}
+ if(b.dataset.pf){setPhoto(PRESETS[+b.dataset.pf]);toast('Avatar escolhido');return}
  if(b.dataset.acc){authTab='in';show(AUTH.user?'me':'auth');return}
  if(!k)return;
  if(k==='forgot'){const mail=AUTH.user?AUTH.user.email:($('#aMail')&&$('#aMail').value.trim());
@@ -880,6 +910,7 @@ $('#dr').addEventListener('click',async e=>{const b=e.target.closest('button');i
  if(k==='google'){b.disabled=true;try{await fbReady();const pr=new firebase.auth.GoogleAuthProvider();pr.setCustomParameters({prompt:'select_account'});
    try{await firebase.auth().signInWithPopup(pr)}catch(er){if(er&&(er.code==='auth/popup-blocked'||er.code==='auth/operation-not-supported-in-this-environment')){await firebase.auth().signInWithRedirect(pr);return}throw er}
    show('menu')}catch(er){b.disabled=false;if(er&&er.code==='auth/popup-closed-by-user')return;const el=$('#aErr');if(el)el.textContent=authMsg(er);else toast(authMsg(er))}return}
+ if(k==='pfdel'){setPhoto('');toast('Foto removida');return}
  if(k==='logout'){try{await firebase.auth().signOut()}catch(er){}toast('Você saiu da conta');show('menu');return}
  if(k==='syncnow'){pushCloud(true);return}
  if(k.startsWith('go-')){closeDr();nav(k.slice(3));return}
