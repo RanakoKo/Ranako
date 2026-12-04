@@ -232,10 +232,10 @@ if(!Object.keys(S.l).length&&!S.seeded){S.l={frieren:{s:'w',e:9},sg:{s:'w',e:14}
 
 let CV={};
 try{CV=JSON.parse(localStorage.getItem('ranako-cv')||'{}')}catch(e){}
-const cov=a=>{const c=CV[a.id];return `<img class="cv" data-cv="${a.id}" alt="" loading="lazy" ${c?`src="${esc(c.i)}"`:'hidden'}>`};
+const cov=a=>{const c=CV[a.id];return `<img class="cv" data-cv="${a.id}" alt="" loading="lazy" ${c&&c.i?`src="${esc(c.i)}"`:'hidden'}>`};
 const mal=a=>{const c=CV[a.id];return `<span class="mal" data-sc="${a.id}" ${c&&c.s?'':'hidden'}>MAL ${c&&c.s?c.s.toFixed(1):''}</span>`};
 function paint(id){const c=CV[id];
- document.querySelectorAll(`img[data-cv="${id}"]`).forEach(i=>{i.src=c.i;i.hidden=false});
+ if(c.i)document.querySelectorAll(`img[data-cv="${id}"]`).forEach(i=>{if(i.getAttribute('src')!==c.i)i.src=c.i;i.hidden=false});
  document.querySelectorAll(`[data-sc="${id}"]`).forEach(s=>{if(c.s){s.textContent='MAL '+c.s.toFixed(1);s.hidden=false}});}
 const wait=ms=>new Promise(z=>setTimeout(z,ms));
 async function getJSON(url,opt={}){const c=new AbortController(),t=setTimeout(()=>c.abort(),9000);
@@ -250,19 +250,26 @@ async function aniList(ids){if(!ids.length)return;
    if(src&&/^https:\/\//.test(src)){CV[id]={...(CV[id]||{}),i:src,t:Date.now(),alt:1};paint(id)}});keep();
  }catch(e){}}
 let busy=0;
+/* 1) capas de todos os animes numa única consulta ao AniList (pelo ID do MyAnimeList)
+   2) depois, notas do MyAnimeList pela Jikan, em segundo plano; se a Jikan não responder, desiste logo */
 async function loadCovers(){if(busy)return;busy=1;
- const todo=A.filter(a=>!CV[a.id]||Date.now()-CV[a.id].t>7*864e5),fail=[];let tries=0;
- for(let k=0;k<todo.length;k++){const a=todo[k];
+ const old=a=>!CV[a.id]||!CV[a.id].i||Date.now()-CV[a.id].t>7*864e5;
+ await aniList(A.filter(old).map(a=>a.id));
+ let miss=0;
+ for(const a of A.filter(a=>!CV[a.id]||!CV[a.id].s)){
   try{const r=await getJSON('https://api.jikan.moe/v4/anime/'+MAL[a.id]);
-   if(r.status===429&&tries++<10){await wait(1500);todo.push(a);continue}
-   if(!r.ok){fail.push(a.id);continue}
+   if(r.status===429){await wait(1500);continue}
+   if(!r.ok){if(++miss>2)break;continue}
    const d=(await r.json()).data||{},im=d.images||{};
    const src=(im.webp&&im.webp.large_image_url)||(im.jpg&&im.jpg.large_image_url);
-   if(src&&/^https:\/\//.test(src)){CV[a.id]={i:src,s:d.score||0,t:Date.now()};keep();paint(a.id)}else fail.push(a.id);
-  }catch(e){fail.push(a.id)}
+   const c=CV[a.id]||{};
+   CV[a.id]={...c,s:d.score||c.s||0,t:c.t||Date.now()};
+   if(!c.i&&src&&/^https:\/\//.test(src))CV[a.id].i=src;
+   keep();paint(a.id);
+  }catch(e){if(++miss>2)break}
   await wait(400);
  }
- await aniList(fail);busy=0;}
+ busy=0;}
 const broken=new Set();
 document.addEventListener('error',e=>{const i=e.target;if(!(i.classList&&i.classList.contains('cv')))return;i.hidden=true;
  const id=i.dataset.cv;if(!broken.has(id)&&CV[id]&&!CV[id].alt){broken.add(id);aniList([id])}},true);
