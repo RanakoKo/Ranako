@@ -240,6 +240,54 @@ nav .on{color:var(--acc)}
 </style>
 <div id="sheet" role="dialog" aria-modal="true"><div class="sh" id="shade"></div><div class="pn" id="panel"></div></div>
 <div id="toast"></div>
+<style>
+#pl{position:fixed;inset:0;z-index:60;background:#07090b;color:#eef1f4;display:flex;flex-direction:column;overflow:auto}
+#pl[hidden]{display:none}
+.plTop{display:flex;align-items:center;gap:12px;padding:12px 14px;padding-top:max(12px,env(safe-area-inset-top))}
+.plTop svg{width:28px;height:28px;flex:none}
+.plTop div{flex:1;min-width:0}.plTop b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plTop small{color:#8d97a3;font-size:13px}
+.pb{width:44px;height:44px;border-radius:12px;border:1px solid #252b33;background:#171b21;color:#eef1f4;display:grid;place-items:center;flex:none;font-size:15px}
+.pb svg{width:22px;height:22px;fill:currentColor}
+.plStage{position:relative;width:100%;max-width:1100px;margin:0 auto;aspect-ratio:16/9;background:#000}
+.plStage iframe,.plStage>div{position:absolute;inset:0;width:100%;height:100%;border:0}
+.plMsg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;color:#8d97a3}
+.plMsg a{color:#4fd1e8}
+#pl.full .plStage{position:fixed;inset:0;max-width:none;aspect-ratio:auto;z-index:1}
+#pl.full .plCtl{position:fixed;left:0;right:0;bottom:0;z-index:2;background:linear-gradient(transparent,rgba(0,0,0,.85) 40%)}
+#pl.full .plTop,#pl.full .plNote{display:none}
+.plCtl{width:100%;max-width:1100px;margin:0 auto;padding:12px 16px 18px}
+#plSeek{width:100%;accent-color:#ff4b3e;height:28px}
+.plTimes{display:flex;justify-content:space-between;font-size:13px;color:#8d97a3;font-variant-numeric:tabular-nums}
+.plRow{display:flex;justify-content:center;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
+.plPlay{width:64px;height:64px;border-radius:50%;background:#ff4b3e;border-color:#ff4b3e}
+.plPlay svg{width:28px;height:28px}
+#plSpeed{height:44px;border-radius:12px;border:1px solid #252b33;background:#171b21;color:#eef1f4;padding:0 10px;font-size:15px}
+.plWatch{height:44px;border-radius:12px;border:0;background:#4fd1e8;color:#0f1216;font-weight:700;padding:0 16px}
+.plNote{text-align:center;font-size:12px;color:#5d6672;margin:0 16px 20px}
+</style>
+<div id="pl" hidden role="dialog" aria-modal="true" aria-label="Player do Ranako">
+  <div class="plTop"><svg viewBox="0 0 120 120"><use href="#mark"/></svg><div><b id="plTitle">Ranako Player</b><small id="plSub"></small></div><button class="pb" id="plClose" aria-label="Fechar player">✕</button></div>
+  <div class="plStage" id="plStage"><div id="plVideo"></div></div>
+  <div class="plCtl">
+    <input type="range" id="plSeek" min="0" max="1000" value="0" aria-label="Posição do vídeo">
+    <div class="plTimes"><span id="plCur">0:00</span><span id="plDur">0:00</span></div>
+    <div class="plRow">
+      <button class="pb" id="plPrev" aria-label="Episódio anterior"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+      <button class="pb" id="plBack" aria-label="Voltar 10 segundos">−10</button>
+      <button class="pb plPlay" id="plPlay" aria-label="Tocar ou pausar"><svg viewBox="0 0 24 24" id="plIco"><path d="M8 5v14l11-7z"/></svg></button>
+      <button class="pb" id="plFwd" aria-label="Avançar 10 segundos">+10</button>
+      <button class="pb" id="plNext" aria-label="Próximo episódio"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+    </div>
+    <div class="plRow">
+      <button class="pb" id="plMute" aria-label="Som">🔊</button>
+      <select id="plSpeed" aria-label="Velocidade"><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
+      <button class="pb" id="plFull" aria-label="Tela cheia">⛶</button>
+      <button class="plWatch" id="plWatch">✓ Marcar como visto</button>
+    </div>
+  </div>
+  <p class="plNote">Vídeo oficial transmitido pelo YouTube dentro do Ranako.</p>
+</div>
 
 <script>
 {
@@ -455,10 +503,10 @@ function freeBlock(id,m){
  const mine=(S.yt[id]||[]).map(u=>({u,n:'Link que você adicionou',mine:1}));
  const root=!m||!FR[id]||m.id===FR[id].root;const all=[...(root?FREE[id]||[]:[]),...fromAni,...(root?mine:[])].map(x=>({...x,p:ytParse(x.u)})).filter(x=>x.p.v||x.p.l);
  return `<div class="free"><b>Assistir grátis no app</b>
- ${all.length?all.map((x,i)=>`<div class="fv"><button class="btn" data-yt="${i}">▶ ${x.p.l?'Playlist':'Vídeo'}</button><small>${esc(x.n)}</small>${x.mine?`<button class="ib" data-ytdel="${esc(x.u)}" aria-label="Remover link">✕</button>`:''}</div>`).join('')+'<div id="ytBox"></div>'
+ ${all.length?all.map((x,i)=>`<div class="fv"><button class="btn" data-yt="${i}">▶ ${x.p.l?'Playlist':'Vídeo'}</button><small>${esc(x.n)}</small>${x.mine?`<button class="ib" data-ytdel="${esc(x.u)}" aria-label="Remover link">✕</button>`:''}</div>`).join('')
   :'<small class="count">Nenhum vídeo grátis oficial encontrado para este anime.</small>'}
  <form class="ytadd" id="ytAdd"><input id="ytUrl" type="url" inputmode="url" placeholder="Colar link do YouTube de um canal oficial" aria-label="Link do YouTube"><button class="btn gh">Adicionar</button></form>
- </div>`.replace(/data-yt="(\d+)"/g,(_,i)=>`data-yt="${esc(ytEmbed(all[+i].p))}"`);}
+ </div>`.replace(/data-yt="(\d+)"/g,(_,i)=>{const x=all[+i];return `data-ytv="${x.p.v}" data-ytl="${x.p.l}" data-ytn="${esc(x.n)}"`});}
 const ttl=t=>t&&(t.english||t.romaji)||'';
 const FMT={TV:'Temporada',TV_SHORT:'Temporada',ONA:'Temporada',MOVIE:'Filme',OVA:'OVA',SPECIAL:'Especial',MUSIC:'Clipe'};
 async function franchise(id){
@@ -527,8 +575,9 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button');
  if(d.e){const m=S.l[cur],a=by(cur);m.e=Math.max(0,Math.min(a.ep,(m.e||0)+ +d.e));if(m.e===a.ep)m.s='d';else if(m.e>0&&m.s!=='w')m.s='w';save();refresh();open(cur);return}
  if(d.r){S.l[cur].r=+d.r;save();refresh();open(cur);return}
  if(d.rm){delete S.l[d.rm];save();refresh();$('#sheet').classList.remove('on');toast('Removido da lista');return}
+ if(d.play&&CV[d.play]&&CV[d.play].tr){plOpen({v:CV[d.play].tr,n:"Trailer",id:d.play});return}
  if(d.play){const c=CV[d.play];if(c&&c.tr)$('#tr').innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${c.tr}?autoplay=1&rel=0&playsinline=1" title="Trailer" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;return}
- if(d.yt){const box=$('#ytBox');if(box&&/^https:\/\/www\.youtube-nocookie\.com\/embed\//.test(d.yt)){box.innerHTML=`<div class="tr"><iframe src="${esc(d.yt)}&autoplay=1" title="Vídeo" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div><p class="count">Se aparecer "vídeo indisponível", o canal bloqueou esse vídeo no Brasil ou fora do YouTube.</p>`;box.scrollIntoView({behavior:'smooth',block:'center'})}return}
+ if(b.hasAttribute('data-ytv')){plOpen({v:d.ytv,l:d.ytl,n:d.ytn,id:cur});return}
  if(d.ytdel){S.yt[cur]=(S.yt[cur]||[]).filter(u=>u!==d.ytdel);save();frRender(cur);return}
  if(d.fr){frSel[cur]=d.fr;epLim=40;frRender(cur);return}
  if(b.id==='epMore'){epLim+=60;frRender(cur);return}
@@ -545,6 +594,58 @@ document.addEventListener('submit',e=>{if(e.target.id!=='ytAdd')return;e.prevent
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#sheet').classList.remove('on')});
 $('#q').addEventListener('input',()=>{lim=30;search()});
 refresh();auto();loadCovers();
+/* ===== Ranako Player: vídeos oficiais do YouTube tocando com controles próprios ===== */
+let YTP=null,ytWait=null,plT=null,plCtx=null,plDrag=false;
+function ytApi(){if(window.YT&&YT.Player)return Promise.resolve();if(ytWait)return ytWait;
+ ytWait=new Promise((res,rej)=>{const prev=window.onYouTubeIframeAPIReady;window.onYouTubeIframeAPIReady=()=>{prev&&prev();res()};
+  const sc=document.createElement('script');sc.src='https://www.youtube.com/iframe_api';sc.onerror=()=>{ytWait=null;rej()};document.head.appendChild(sc);
+  setTimeout(()=>{if(!(window.YT&&YT.Player)){ytWait=null;rej()}},15000)});return ytWait}
+const fmt=t=>{t=Math.max(0,Math.floor(t||0));const h=Math.floor(t/3600),m=Math.floor(t%3600/60),x=String(t%60).padStart(2,'0');return h?`${h}:${String(m).padStart(2,'0')}:${x}`:`${m}:${x}`};
+const ICO={play:'<path d="M8 5v14l11-7z"/>',pause:'<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>'};
+function plMsg(html){const st=$('#plStage');let m=st.querySelector('.plMsg');if(!m){m=document.createElement('div');m.className='plMsg';st.appendChild(m)}m.innerHTML=html}
+function plInfo(){if(!YTP||!YTP.getVideoData)return;const v=YTP.getVideoData()||{},list=YTP.getPlaylist&&YTP.getPlaylist(),i=YTP.getPlaylistIndex?YTP.getPlaylistIndex():-1;
+ $('#plTitle').textContent=v.title||plCtx.n||'Ranako Player';
+ $('#plSub').textContent=(plCtx.id&&by(plCtx.id)?by(plCtx.id).t:'')+(list&&list.length>1&&i>=0?` · Episódio ${i+1} de ${list.length}`:'');
+ $('#plPrev').disabled=$('#plNext').disabled=!(list&&list.length>1);}
+async function plOpen(ctx){plCtx=ctx;const pl=$('#pl');pl.hidden=false;document.body.style.overflow='hidden';
+ $('#plTitle').textContent=ctx.n||'Ranako Player';$('#plSub').textContent=ctx.id&&by(ctx.id)?by(ctx.id).t:'';
+ $('#plStage').innerHTML='<div id="plVideo"></div>';plMsg('Carregando…');
+ try{await ytApi()}catch(e){plMsg('Não foi possível carregar o player agora. Verifique a internet e tente de novo.');return}
+ const vars={controls:0,rel:0,playsinline:1,iv_load_policy:3,fs:0,disablekb:1,autoplay:1,origin:location.origin};
+ if(ctx.l){vars.listType='playlist';vars.list=ctx.l}
+ YTP=new YT.Player('plVideo',{host:'https://www.youtube-nocookie.com',videoId:ctx.l?undefined:ctx.v,playerVars:vars,
+  events:{onReady:e=>{const m=$('#plStage .plMsg');m&&m.remove();e.target.playVideo();e.target.setPlaybackRate(+$('#plSpeed').value);plInfo()},
+   onStateChange:e=>{$('#plIco').innerHTML=e.data===1||e.data===3?ICO.pause:ICO.play;plInfo();
+    if(e.data===0&&!(YTP.getPlaylist&&YTP.getPlaylist()))toast('Fim do vídeo')},
+   onError:e=>{const link=ctx.l?`https://www.youtube.com/playlist?list=${ctx.l}`:`https://www.youtube.com/watch?v=${ctx.v}`;
+    plMsg(`<div>${e.data===101||e.data===150?'O canal não permite que este vídeo toque fora do YouTube ou ele está bloqueado no Brasil.':'Este vídeo não está disponível.'}<br><br><a href="${esc(link)}" target="_blank" rel="noopener">Abrir no YouTube</a></div>`)}}});
+ clearInterval(plT);plT=setInterval(()=>{if(!YTP||!YTP.getDuration||plDrag)return;const d=YTP.getDuration()||0,c=YTP.getCurrentTime()||0;
+  $('#plCur').textContent=fmt(c);$('#plDur').textContent=fmt(d);$('#plSeek').value=d?Math.round(c/d*1000):0},400);}
+function plClose(){clearInterval(plT);try{YTP&&YTP.destroy()}catch(e){}YTP=null;$('#pl').hidden=true;$('#pl').classList.remove('full');document.body.style.overflow='';
+ if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});}
+const pc=(id,f)=>$(id).addEventListener('click',f);
+pc('#plClose',plClose);
+pc('#plPlay',()=>{if(!YTP||!YTP.getPlayerState)return;YTP.getPlayerState()===1?YTP.pauseVideo():YTP.playVideo()});
+pc('#plBack',()=>YTP&&YTP.seekTo(Math.max(0,YTP.getCurrentTime()-10),true));
+pc('#plFwd',()=>YTP&&YTP.seekTo(YTP.getCurrentTime()+10,true));
+pc('#plPrev',()=>YTP&&YTP.previousVideo());
+pc('#plNext',()=>YTP&&YTP.nextVideo());
+pc('#plMute',()=>{if(!YTP)return;if(YTP.isMuted()){YTP.unMute();$('#plMute').textContent='🔊'}else{YTP.mute();$('#plMute').textContent='🔇'}});
+$('#plSpeed').addEventListener('change',e=>YTP&&YTP.setPlaybackRate(+e.target.value));
+pc('#plFull',()=>{const pl=$('#pl');
+ if(document.fullscreenElement){document.exitFullscreen().catch(()=>{});pl.classList.remove('full');return}
+ if(pl.classList.contains('full')){pl.classList.remove('full');return}
+ pl.classList.add('full');if(pl.requestFullscreen)pl.requestFullscreen().then(()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch(e){}}).catch(()=>{});});
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)$('#pl').classList.remove('full')});
+const sk=$('#plSeek');
+sk.addEventListener('input',()=>{plDrag=true;if(YTP&&YTP.getDuration)$('#plCur').textContent=fmt(sk.value/1000*YTP.getDuration())});
+sk.addEventListener('change',()=>{if(YTP&&YTP.getDuration)YTP.seekTo(sk.value/1000*YTP.getDuration(),true);plDrag=false});
+pc('#plWatch',()=>{const id=plCtx&&plCtx.id;if(!id)return;const a=by(id),m=S.l[id]||{s:'w',e:0};
+ const i=YTP&&YTP.getPlaylist&&YTP.getPlaylist()?YTP.getPlaylistIndex()+1:(m.e||0)+1;
+ m.e=Math.min(a.ep,Math.max(m.e||0,i));m.s=m.e>=a.ep?'d':'w';S.l[id]=m;save();refresh();toast(`Progresso: episódio ${m.e} de ${a.ep}`)});
+document.addEventListener('keydown',e=>{if($('#pl').hidden)return;
+ if(e.key==='Escape'){plClose();e.stopPropagation()}else if(e.key===' '&&e.target.tagName!=='INPUT'&&e.target.tagName!=='SELECT'){e.preventDefault();$('#plPlay').click()}
+ else if(e.key==='ArrowRight')$('#plFwd').click();else if(e.key==='ArrowLeft')$('#plBack').click()},true);
 setTimeout(()=>$('#splash').classList.add('out'),1400);
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.host)){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!window.__rl){window.__rl=1;location.reload()}})}
