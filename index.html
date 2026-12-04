@@ -276,6 +276,18 @@ nav .on{color:var(--acc)}
 .cred p{margin:0 0 12px;color:var(--mute);font-size:15px}.cred b{color:var(--ink)}
 .cred a{color:var(--cy)}
 .danger{color:var(--acc)!important;border-color:var(--acc)!important}
+.acc{display:flex;align-items:center;gap:12px;width:100%;padding:14px;border-radius:16px;border:1px solid var(--line);background:var(--card);text-align:left;margin:4px 0 6px}
+.acc .av{width:46px;height:46px;border-radius:50%;flex:none;background:var(--acc);color:#fff;display:grid;place-items:center;font-weight:800;font-size:19px}
+.acc b{display:block;font-size:16px}.acc small{color:var(--mute);font-size:13px}
+.atabs{display:flex;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;margin:6px 0 16px}
+.atabs button{flex:1;min-height:42px;border:0;border-radius:10px;background:none;font-weight:600;color:var(--mute)}
+.atabs .on{background:var(--acc);color:#fff}
+.af label{display:block;font-size:14px;font-weight:600;margin:12px 0 6px}
+.af input{width:100%;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 14px;font-size:16px}
+.af .btn{width:100%;margin-top:18px;min-height:50px;font-size:16px}
+.aerr{color:var(--acc);font-size:14px;margin-top:10px;min-height:1em}
+.alink{border:0;background:none;color:var(--cy);font-weight:600;padding:12px 0;min-height:44px}
+.anote{font-size:13px;color:var(--mute);margin-top:14px}
 </style>
 <div id="dr" hidden role="dialog" aria-modal="true" aria-label="Menu do Ranako">
   <div class="dsh" id="drShade"></div>
@@ -459,7 +471,7 @@ function diffLog(){const now=Date.now(),cur=S.l||{};
    if((a.r||0)!==(b.r||0)&&a.r)S.h.unshift({id,t:now,k:'rate',r:a.r})}}
  for(const id in prevL)if(!cur[id])S.h.unshift({id,t:now,k:'rm'});
  S.h=S.h.slice(0,500);prevL=JSON.parse(JSON.stringify(cur))}
-const save=()=>{diffLog();try{localStorage.setItem('ranako',JSON.stringify(S))}catch(e){}};
+const save=()=>{diffLog();try{localStorage.setItem('ranako',JSON.stringify(S))}catch(e){}if(AUTH&&AUTH.user)pushCloud()};
 if(!Object.keys(S.l).length&&!S.seeded){prevL={frieren:{s:'w',e:9},sg:{s:'w',e:14},fmab:{s:'d',e:64,r:5}};S.l={frieren:{s:'w',e:9},sg:{s:'w',e:14},fmab:{s:'d',e:64,r:5}};S.seeded=1;save()}
 
 let CV={};
@@ -740,6 +752,43 @@ document.addEventListener('submit',e=>{if(e.target.id!=='ytAdd')return;e.prevent
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#sheet').classList.remove('on')});
 $('#q').addEventListener('input',()=>{lim=30;search()});
 refresh();auto();loadCovers();
+/* ===== Contas (Firebase): login, cadastro e lista salva na nuvem ===== */
+/* Cole aqui a configuração do seu projeto Firebase (Configurações do projeto > Seus apps > Web) */
+const FB_CONFIG=null;
+var AUTH={user:null,sync:''};let authTab='in',fbWait=null,pushT=null,pulling=false;
+function loadJs(src){return new Promise((res,rej)=>{const sc=document.createElement('script');sc.src=src;sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)})}
+function fbReady(){if(!FB_CONFIG)return Promise.reject({code:'nocfg'});if(fbWait)return fbWait;
+ const V='https://www.gstatic.com/firebasejs/10.12.2/';
+ fbWait=loadJs(V+'firebase-app-compat.js').then(()=>Promise.all([loadJs(V+'firebase-auth-compat.js'),loadJs(V+'firebase-firestore-compat.js')])).then(()=>{
+  if(!firebase.apps.length)firebase.initializeApp(FB_CONFIG);firebase.auth().languageCode='pt';
+  firebase.auth().onAuthStateChanged(async u=>{AUTH.user=u;window.dispatchEvent(new Event('ranako-auth'));if(u)await pullCloud()});
+ }).catch(e=>{fbWait=null;throw e});return fbWait}
+function authMsg(e){const c=(e&&e.code)||'';return({
+ 'auth/invalid-email':'Esse e-mail não parece válido.','auth/missing-email':'Digite seu e-mail.','auth/user-not-found':'Não achamos uma conta com esse e-mail.',
+ 'auth/wrong-password':'Senha incorreta.','auth/invalid-credential':'E-mail ou senha incorretos.','auth/invalid-login-credentials':'E-mail ou senha incorretos.',
+ 'auth/email-already-in-use':'Já existe uma conta com esse e-mail. Tente entrar.','auth/weak-password':'A senha precisa ter pelo menos 6 caracteres.',
+ 'auth/too-many-requests':'Muitas tentativas. Espere um pouco e tente de novo.','auth/network-request-failed':'Sem conexão com a internet.',
+ 'auth/unauthorized-domain':'Este site ainda não foi autorizado no Firebase.','nocfg':'O login ainda não foi configurado.'}[c])||'Não deu certo agora. Tente de novo.'}
+const dataPack=()=>({l:S.l,h:S.h.slice(0,300),cfg:S.cfg,yt:S.yt||{},w:S.w||{},updated:Date.now()});
+function mergeIn(d){if(!d)return;const L={...(d.l||{})};
+ for(const id in S.l){const a=S.l[id],c=L[id];if(!c||(a.e||0)>=(c.e||0))L[id]={...c,...a,e:Math.max(a.e||0,c?c.e||0:0),r:a.r||(c&&c.r)}}
+ for(const id in L){if(!by(id))delete L[id];else if(!L[id].r)delete L[id].r}
+ const seen=new Set(),H=[...(d.h||[]),...S.h].filter(x=>{const k=x.id+x.t+x.k;if(seen.has(k)||!by(x.id))return false;seen.add(k);return true}).sort((x,y)=>y.t-x.t).slice(0,500);
+ S.l=L;S.h=H;S.cfg=Object.assign(S.cfg,d.cfg||{});S.yt={...(d.yt||{}),...(S.yt||{})};S.w={...(d.w||{}),...(S.w||{})};}
+async function pullCloud(){const u=AUTH.user;if(!u)return;pulling=true;AUTH.sync='Sincronizando…';
+ try{const doc=await firebase.firestore().collection('users').doc(u.uid).get();mergeIn(doc.exists?doc.data():null);
+  prevL=JSON.parse(JSON.stringify(S.l));try{localStorage.setItem('ranako',JSON.stringify(S))}catch(e){}refresh();
+  pulling=false;await pushCloud();toast('Olá, '+(u.displayName||'otaku')+'! Sua lista está sincronizada')}
+ catch(e){pulling=false;AUTH.sync='Não foi possível sincronizar agora'}}
+async function pushCloud(now){const u=AUTH.user;if(!u||pulling)return;clearTimeout(pushT);
+ const go=async()=>{try{await firebase.firestore().collection('users').doc(u.uid).set({...dataPack(),name:u.displayName||''},{merge:true});
+  AUTH.sync='Salvo na nuvem às '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}catch(e){AUTH.sync='Erro ao salvar na nuvem: tente de novo'}
+  const el=$('#syncInfo');if(el)el.textContent=AUTH.sync;if(now)toast(AUTH.sync)};
+ if(now)return go();pushT=setTimeout(go,2000)}
+function accCard(){const u=AUTH.user;const n=u&&(u.displayName||u.email||'');
+ return u?`<button class="acc" data-acc="1"><span class="av">${esc((n[0]||'R').toUpperCase())}</span><span><b>${esc(u.displayName||'Minha conta')}</b><small>${esc(u.email||'')}</small></span></button>`
+  :`<button class="acc" data-acc="1"><span class="av" style="background:var(--line);color:var(--mute)">?</span><span><b>Entrar ou criar conta</b><small>Salve sua lista na nuvem</small></span></button>`}
+if(FB_CONFIG)fbReady().catch(()=>{});
 /* ===== Menu lateral: Menu, Configurações, Histórico e Créditos ===== */
 {
 const IC={home:'<path d="M3 11 12 4l9 7v9H3z"/>',search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',list:'<path d="M6 3h12v18l-6-4-6 4z"/>',dice:'<rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1"/><circle cx="15.5" cy="15.5" r="1"/>',chat:'<path d="M4 5h16v11H9l-5 4z"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',star:'<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>'};
@@ -749,9 +798,9 @@ function applyTheme(){const r=document.documentElement;if(S.cfg.theme==='auto')d
 applyTheme();$('#shBtn').hidden=!S.cfg.shinobu;
 let view='menu';
 function show(v){view=v;const b=$('#drBody');$('#drBack').hidden=v==='menu';$('#drLogo').style.display=v==='menu'?'':'none';
- $('#drTitle').textContent={menu:'Menu',cfg:'Configurações',hist:'Histórico',cred:'Créditos'}[v];
+ $('#drTitle').textContent={menu:'Menu',cfg:'Configurações',hist:'Histórico',cred:'Créditos',auth:'Sua conta',me:'Sua conta'}[v];
  if(v==='menu'){const w=Object.values(S.l).filter(m=>m.s==='w').length;
-  b.innerHTML=`<div class="dLabel">Navegar</div>${it('go-home','home','Início')}${it('go-search','search','Explorar',A.length+' animes')}${it('go-list','list','Minha lista',w?w+' assistindo agora':'')}${it('roll','dice','Sortear um anime')}${S.cfg.shinobu?it('shinobu','chat','Falar com a Shinobu','Assistente do app'):''}
+  b.innerHTML=accCard()+`<div class="dLabel">Navegar</div>${it('go-home','home','Início')}${it('go-search','search','Explorar',A.length+' animes')}${it('go-list','list','Minha lista',w?w+' assistindo agora':'')}${it('roll','dice','Sortear um anime')}${S.cfg.shinobu?it('shinobu','chat','Falar com a Shinobu','Assistente do app'):''}
   <div class="dSep"></div>${it('cfg','gear','Configurações','Tema, Shinobu, player e dados')}${it('hist','clock','Histórico de animes assistidos',S.h.length?S.h.length+' registros':'')}${it('cred','star','Créditos')}`}
  else if(v==='cfg'){const seg=(k,opts)=>`<div class="segm">${opts.map(([v2,l])=>`<button data-cfg="${k}" data-val="${v2}" class="${String(S.cfg[k])===String(v2)?'on':''}">${l}</button>`).join('')}</div>`;
   const sw=(k)=>`<button class="sw ${S.cfg[k]?'on':''}" data-tog="${k}" role="switch" aria-checked="${!!S.cfg[k]}" aria-label="${k}"></button>`;
@@ -776,6 +825,27 @@ function show(v){view=v;const b=$('#drBody');$('#drBack').hidden=v==='menu';$('#
   for(const x of S.h){const a=by(x.id);if(!a)continue;const d=day(x.t);if(d!==last){html+=`<div class="hDay">${d}</div>`;last=d}
    html+=`<button class="hRow" data-hopen="${a.id}"><div class="pv">${art(a)}${cov(a)}</div><span><b>${esc(a.t)}</b><small>${txt(x)}</small></span><time>${new Date(x.t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</time></button>`}
   b.innerHTML=html+'<button class="btn gh danger" data-dr="clearh" style="margin-top:14px">Limpar histórico</button>'}
+ else if(v==='auth'){const up=authTab==='up';
+  b.innerHTML=`<div class="atabs"><button data-atab="in" class="${up?'':'on'}">Entrar</button><button data-atab="up" class="${up?'on':''}">Criar conta</button></div>
+  ${FB_CONFIG?'':'<p class="anote" style="margin-top:0">O login ainda está sendo configurado. Em breve você vai poder criar sua conta.</p>'}
+  <form class="af" id="authForm" novalidate>
+   ${up?'<label for="aName">Nome</label><input id="aName" autocomplete="nickname" maxlength="30" placeholder="Como quer ser chamado">':''}
+   <label for="aMail">E-mail</label><input id="aMail" type="email" autocomplete="email" inputmode="email" placeholder="voce@email.com">
+   <label for="aPass">Senha</label><input id="aPass" type="password" autocomplete="${up?'new-password':'current-password'}" placeholder="${up?'Pelo menos 6 caracteres':'Sua senha'}">
+   ${up?'<label for="aPass2">Confirmar senha</label><input id="aPass2" type="password" autocomplete="new-password" placeholder="Repita a senha">':''}
+   <button class="btn" ${FB_CONFIG?'':'disabled'}>${up?'Criar conta':'Entrar'}</button>
+   <div class="aerr" id="aErr" role="alert"></div>
+  </form>
+  ${up?'':'<button class="alink" data-dr="forgot">Esqueci minha senha</button>'}
+  <p class="anote">Com uma conta, sua lista, seu progresso e seu histórico ficam salvos na nuvem e aparecem em qualquer aparelho em que você entrar.</p>`}
+ else if(v==='me'){const u=AUTH.user;if(!u){show('auth');return}
+  b.innerHTML=`${accCard()}
+  <div class="set"><span>Sincronização<small id="syncInfo">${AUTH.sync||'Tudo salvo na nuvem'}</small></span><button class="btn gh" data-dr="syncnow" style="min-height:40px">Sincronizar</button></div>
+  <div class="dLabel">Perfil</div>
+  <form class="af" id="nameForm"><label for="meName">Nome</label><input id="meName" maxlength="30" value="${esc(u.displayName||'')}"><button class="btn gh">Salvar nome</button></form>
+  <div class="dSep" style="margin:18px 4px"></div>
+  <button class="dItem" data-dr="forgot"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Trocar senha<small>Enviamos um link para o seu e-mail</small></span></button>
+  <button class="dItem danger" data-dr="logout"><svg viewBox="0 0 24 24"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg><span>Sair da conta<small>Seus dados continuam salvos na nuvem</small></span></button>`}
  else if(v==='cred'){b.innerHTML=`<div class="cred" style="padding:6px 4px">
   <div style="display:flex;gap:14px;align-items:center;margin:6px 0 18px"><svg viewBox="0 0 120 120" style="width:64px;height:64px"><use href="#mark"/></svg><div><b style="font-size:22px">Ranako</b><br><span style="color:var(--mute)">Seu universo de animes</span></div></div>
   <p><b>Criador:</b> Akodachi</p>
@@ -796,7 +866,14 @@ $('#dr').addEventListener('click',async e=>{const b=e.target.closest('button');i
  if(b.dataset.hopen){closeDr();open(b.dataset.hopen);return}
  if(b.dataset.cfg){const v=b.dataset.val;S.cfg[b.dataset.cfg]=b.dataset.cfg==='speed'?+v:v;save();if(b.dataset.cfg==='theme')applyTheme();if(b.dataset.cfg==='speed'){$('#plSpeed').value=String(+v)}show('cfg');return}
  if(b.dataset.tog){const t=b.dataset.tog;S.cfg[t]=!S.cfg[t];save();if(t==='shinobu'){$('#shBtn').hidden=!S.cfg.shinobu;if(!S.cfg.shinobu)$('#sh').hidden=true}if(t==='rotate')auto();show('cfg');return}
+ if(b.dataset.atab){authTab=b.dataset.atab;show('auth');return}
+ if(b.dataset.acc){authTab='in';show(AUTH.user?'me':'auth');return}
  if(!k)return;
+ if(k==='forgot'){const mail=AUTH.user?AUTH.user.email:($('#aMail')&&$('#aMail').value.trim());
+  if(!mail){$('#aErr').textContent='Digite seu e-mail acima e toque de novo em "Esqueci minha senha".';return}
+  try{await fbReady();await firebase.auth().sendPasswordResetEmail(mail);toast('Enviamos um link para '+mail)}catch(er){const el=$('#aErr');if(el)el.textContent=authMsg(er);else toast(authMsg(er))}return}
+ if(k==='logout'){try{await firebase.auth().signOut()}catch(er){}toast('Você saiu da conta');show('menu');return}
+ if(k==='syncnow'){pushCloud(true);return}
  if(k.startsWith('go-')){closeDr();nav(k.slice(3));return}
  if(k==='roll'){closeDr();$('#rollBtn').click();return}
  if(k==='shinobu'){closeDr();$('#shBtn').click();return}
@@ -813,6 +890,18 @@ $('#dr').addEventListener('click',async e=>{const b=e.target.closest('button');i
  if(k==='wipe'){if(b.dataset.sure){try{localStorage.removeItem('ranako');localStorage.removeItem('ranako-cv')}catch(er){}location.reload()}else{b.dataset.sure=1;b.querySelector('span').firstChild.textContent='Toque de novo para apagar tudo'}return}
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#dr').hidden)closeDr()});
+document.addEventListener('submit',async e=>{const f=e.target;if(f.id!=='authForm'&&f.id!=='nameForm')return;e.preventDefault();
+ if(f.id==='nameForm'){const n=$('#meName').value.trim().slice(0,30);try{await AUTH.user.updateProfile({displayName:n});pushCloud();toast('Nome salvo');show('me')}catch(er){toast(authMsg(er))}return}
+ const err=$('#aErr'),btn=f.querySelector('.btn'),up=authTab==='up',mail=$('#aMail').value.trim(),pass=$('#aPass').value;err.textContent='';
+ if(!mail||!pass){err.textContent='Preencha e-mail e senha.';return}
+ if(up){if(pass.length<6){err.textContent='A senha precisa ter pelo menos 6 caracteres.';return}if(pass!==$('#aPass2').value){err.textContent='As senhas não são iguais.';return}}
+ btn.disabled=true;btn.textContent=up?'Criando conta…':'Entrando…';
+ try{await fbReady();
+  if(up){const name=$('#aName').value.trim().slice(0,30);const cr=await firebase.auth().createUserWithEmailAndPassword(mail,pass);if(name)await cr.user.updateProfile({displayName:name});AUTH.user=firebase.auth().currentUser;}
+  else await firebase.auth().signInWithEmailAndPassword(mail,pass);
+  show('menu')}
+ catch(er){err.textContent=authMsg(er);btn.disabled=false;btn.textContent=up?'Criar conta':'Entrar'}});
+window.addEventListener('ranako-auth',()=>{if(!$('#dr').hidden&&(view==='menu'||view==='me'||view==='auth'))show(AUTH.user&&view==='auth'?'menu':view)});
 }
 /* ===== Shinobu: assistente do app (funciona sem internet, entende pedidos simples) ===== */
 {
