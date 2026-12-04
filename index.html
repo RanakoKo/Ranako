@@ -242,6 +242,54 @@ nav .on{color:var(--acc)}
 <div id="sheet" role="dialog" aria-modal="true"><div class="sh" id="shade"></div><div class="pn" id="panel"></div></div>
 <div id="toast"></div>
 <style>
+#shBtn{position:fixed;right:14px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:25;width:62px;height:62px;border-radius:50%;border:2px solid var(--acc);background:var(--card);padding:0;box-shadow:0 8px 24px rgba(0,0,0,.35);transition:transform .2s}
+#shBtn:active{transform:scale(.94)}
+#shBtn svg{width:100%;height:100%;display:block;border-radius:50%}
+#shTip{position:fixed;right:84px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:25;max-width:230px;background:var(--card);border:1px solid var(--line);color:var(--ink);padding:10px 12px;border-radius:14px 14px 4px 14px;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+#shTip[hidden],#sh[hidden]{display:none}
+#sh{position:fixed;right:12px;left:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:45;max-width:420px;margin-left:auto;height:min(560px,calc(100vh - 120px));background:var(--bg);border:1px solid var(--line);border-radius:22px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 18px 48px rgba(0,0,0,.45);animation:up .25s ease-out}
+.shHead{display:flex;align-items:center;gap:10px;padding:12px 12px 12px 14px;background:var(--card);border-bottom:1px solid var(--line)}
+.shHead svg{width:42px;height:42px;border-radius:50%;flex:none}
+.shHead div{flex:1}.shHead b{display:block}.shHead small{color:var(--mute);font-size:12px}
+.shLog{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:8px}
+.msg{max-width:86%;padding:9px 12px;border-radius:16px;font-size:15px;line-height:1.4}
+.msg.me{align-self:flex-end;background:var(--acc);color:#fff;border-bottom-right-radius:4px}
+.msg.sh{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-bottom-left-radius:4px}
+.msg .recs{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.msg .recs button{display:flex;gap:8px;align-items:center;text-align:left;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:6px;min-height:44px}
+.msg .recs .pv{width:32px;flex:none;aspect-ratio:2/3;border-radius:6px;overflow:hidden;position:relative}
+.msg .recs .pv svg{width:100%;height:100%;display:block}
+.msg .recs span{font-size:14px;font-weight:600}.msg .recs small{display:block;color:var(--mute);font-weight:400;font-size:12px}
+.shQuick{display:flex;gap:6px;overflow-x:auto;padding:8px 12px;scrollbar-width:none;border-top:1px solid var(--line)}
+.shQuick button{flex:none;min-height:36px;padding:0 12px;border-radius:18px;border:1px solid var(--line);background:var(--card);font-size:13px}
+.shForm{display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
+.shForm input{flex:1;height:44px;border-radius:22px;border:1px solid var(--line);background:var(--card);padding:0 14px;font-size:16px}
+.shForm button{width:44px;height:44px;border-radius:50%;border:0;background:var(--acc);color:#fff;font-size:18px}
+.typing{opacity:.6}
+</style>
+<svg width="0" height="0" style="position:absolute"><defs><symbol id="shinobu" viewBox="0 0 100 100">
+  <rect width="100" height="100" fill="#1c2430"/>
+  <circle cx="50" cy="104" r="40" fill="#ff4b3e"/>
+  <path d="M26 58c0-22 11-36 24-36s24 14 24 36v14H26z" fill="#141a22"/>
+  <ellipse cx="50" cy="56" rx="19" ry="21" fill="#f6d9c8"/>
+  <path d="M30 52c2-17 10-25 20-25s19 7 21 25c-6-8-13-12-21-13-5 6-12 10-20 13z" fill="#141a22"/>
+  <ellipse cx="42.5" cy="58" rx="3.2" ry="4" fill="#1a8fa3"/><ellipse cx="57.5" cy="58" rx="3.2" ry="4" fill="#1a8fa3"/>
+  <circle cx="43.5" cy="56.6" r="1.1" fill="#fff"/><circle cx="58.5" cy="56.6" r="1.1" fill="#fff"/>
+  <path d="M46 67q4 3 8 0" stroke="#c0574a" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+  <path d="M27 54a23 23 0 0 1 46 0" fill="none" stroke="#4fd1e8" stroke-width="3"/>
+  <rect x="23" y="52" width="7" height="12" rx="3" fill="#4fd1e8"/><rect x="70" y="52" width="7" height="12" rx="3" fill="#4fd1e8"/>
+  <path d="M28 62q2 9 12 10" stroke="#4fd1e8" stroke-width="2" fill="none"/><circle cx="41" cy="72" r="2" fill="#4fd1e8"/>
+  <circle cx="36" cy="64" r="3" fill="#ff8f86" opacity=".35"/><circle cx="64" cy="64" r="3" fill="#ff8f86" opacity=".35"/>
+</symbol></defs></svg>
+<div id="shTip" hidden></div>
+<button id="shBtn" aria-label="Falar com a Shinobu"><svg viewBox="0 0 100 100"><use href="#shinobu"/></svg></button>
+<div id="sh" hidden role="dialog" aria-label="Shinobu, assistente do Ranako">
+  <div class="shHead"><svg viewBox="0 0 100 100"><use href="#shinobu"/></svg><div><b>Shinobu</b><small>Assistente do Ranako</small></div><button class="ib" id="shClose" aria-label="Fechar">✕</button></div>
+  <div class="shLog" id="shLog" aria-live="polite"></div>
+  <div class="shQuick" id="shQuick"></div>
+  <form class="shForm" id="shForm"><input id="shIn" autocomplete="off" placeholder="Pergunte algo para a Shinobu" aria-label="Mensagem"><button aria-label="Enviar">➤</button></form>
+</div>
+<style>
 #pl{position:fixed;inset:0;z-index:60;background:#07090b;color:#eef1f4;display:flex;flex-direction:column;overflow:auto}
 #pl[hidden]{display:none}
 .plTop{display:flex;align-items:center;gap:12px;padding:12px 14px;padding-top:max(12px,env(safe-area-inset-top))}
@@ -612,6 +660,71 @@ document.addEventListener('submit',e=>{if(e.target.id!=='ytAdd')return;e.prevent
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#sheet').classList.remove('on')});
 $('#q').addEventListener('input',()=>{lim=30;search()});
 refresh();auto();loadCovers();
+/* ===== Shinobu: assistente do app (funciona sem internet, entende pedidos simples) ===== */
+{
+const log=$('#shLog'),N=t=>norm(t).replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+const GEN=[...new Set(A.flatMap(a=>a.g))];
+const GA={acao:'Ação',luta:'Ação',aventura:'Aventura',fantasia:'Fantasia',magia:'Fantasia',drama:'Drama',triste:'Drama',chorar:'Drama',misterio:'Mistério',detetive:'Mistério',sobrenatural:'Sobrenatural',comedia:'Comédia',engracado:'Comédia',rir:'Comédia',romance:'Romance',amor:'Romance',romantico:'Romance','slice of life':'Slice of life',tranquilo:'Slice of life',calmo:'Slice of life',ficcao:'Ficção científica',scifi:'Ficção científica',espaco:'Ficção científica',suspense:'Suspense',mecha:'Mecha',robo:'Mecha',historico:'Histórico',esporte:'Esporte',futebol:'Esporte',basquete:'Esporte',volei:'Esporte',terror:'Terror',medo:'Terror',horror:'Terror',psicologico:'Psicológico',musica:'Música',banda:'Música',isekai:'Isekai','outro mundo':'Isekai',escola:'Escolar',escolar:'Escolar'};
+const say=(html,recs)=>{const d=document.createElement('div');d.className='msg sh';d.innerHTML=html+(recs&&recs.length?`<div class="recs">${recs.map(a=>`<button data-shopen="${a.id}"><div class="pv">${art(a)}${cov(a)}</div><span>${esc(a.t)}<small>${a.y} · ${esc(a.g.slice(0,2).join(', '))}</small></span></button>`).join('')}</div>`:'');log.appendChild(d);log.scrollTop=log.scrollHeight};
+const me=t=>{const d=document.createElement('div');d.className='msg me';d.textContent=t;log.appendChild(d);log.scrollTop=log.scrollHeight};
+const quick=q=>{$('#shQuick').innerHTML=q.map(x=>`<button data-shq="${esc(x)}">${esc(x)}</button>`).join('')};
+const QD=['Me recomenda algo','Continuar assistindo','Sortear um anime','Meu progresso','Como assistir grátis?','Ajuda'];
+const pick=(arr,n)=>[...arr].sort(()=>Math.random()-.5).slice(0,n);
+const notMine=a=>!S.l[a.id];
+function favGenres(){const c={};Object.keys(S.l).forEach(id=>{const a=by(id);if(a)a.g.forEach(g=>c[g]=(c[g]||0)+(S.l[id].r||3))});return Object.entries(c).sort((x,y)=>y[1]-x[1]).map(x=>x[0])}
+const STOP=new Set('the and that with from para com uma dos das que nos meu minha anime filme movie season temporada episodio abrir abre quero ver mostrar mostra parecido igual tipo estilo algo como sobre gekijouban kara wa no wo ga ni to de na'.split(' '));
+const TOK={};A.forEach(a=>{new Set([a.t,NAME[a.id],a.q].filter(Boolean).flatMap(n=>N(n).split(' ')).filter(w=>w.length>=4&&!STOP.has(w))).forEach(w=>{(TOK[w]=TOK[w]||[]).push(a)})});
+function findAnime(t){const x=' '+N(t)+' ';let best=null,bl=0;
+ for(const a of A)for(const nm of [a.t,NAME[a.id],a.q].filter(Boolean)){const k=N(nm);if(k.length>=4&&x.includes(' '+k+' ')&&k.length>bl){best=a;bl=k.length}}
+ if(best)return best;
+ let sc=null;for(const w of x.trim().split(' ')){const l=TOK[w];if(l&&w.length>=4&&!STOP.has(w)&&(!sc||l.length<sc.length))sc=l}
+ return sc&&sc.length<=3?sc[0]:null}
+function reply(raw){const t=N(raw);
+ if(!t)return;
+ if(/^(oi|ola|eai|e ai|hey|bom dia|boa tarde|boa noite|salve)\b/.test(t))return say('Oi! Eu sou a Shinobu 💫 Posso recomendar animes, achar um título, mostrar seu progresso ou explicar como usar o Ranako. O que você quer?');
+ if(/obrigad|valeu|vlw|brigad/.test(t))return say('De nada! Se precisar, é só me chamar aqui no cantinho.');
+ if(/quem e voce|quem voce e|seu nome|o que voce faz/.test(t))return say('Sou a Shinobu, a assistente do Ranako. Eu conheço os '+A.length+' animes do app e te ajudo a escolher o que ver e a usar as funções.');
+ if(/sorte|aleatori|roleta|qualquer um|surpreend/.test(t)){const a=pick(A.filter(notMine),1)[0]||pick(A,1)[0];return say('A roleta escolheu este aqui:',[a])}
+ if(/continu|assistindo|parei/.test(t)){const w=Object.entries(S.l).filter(([,m])=>m.s==='w').map(([i])=>by(i)).filter(Boolean);
+  return w.length?say('Você está assistindo:<br>'+w.map(a=>`• ${esc(a.t)}: episódio ${S.l[a.id].e||0} de ${a.ep}`).join('<br>'),w.slice(0,5)):say('Você ainda não tem nada em "Assistindo". Abra um anime e toque em <b>Assistindo</b> ou marque um episódio com ✓.')}
+ if(/progresso|estatistic|quantos.*(vi|assisti)|minha lista|resumo/.test(t)){const e=Object.entries(S.l),eps=e.reduce((n,[,m])=>n+(m.e||0),0);
+  const fg=favGenres();return say(`Na sua lista: <b>${e.length}</b> animes, <b>${e.filter(([,m])=>m.s==='d').length}</b> concluídos e <b>${eps}</b> episódios vistos (umas ${Math.round(eps*24/60)} horas).${fg.length?` Seu gênero favorito parece ser <b>${esc(fg[0])}</b>.`:''}`)}
+ if(/gratis|gratuito|de graca|assistir no app|youtube|player|onde assist/.test(t))return say('Abra um anime e role até <b>Temporadas, episódios e filmes</b>. No quadro <b>Assistir grátis no app</b> aparecem vídeos oficiais do YouTube, que tocam no Ranako Player. Você também pode colar ali o link de um canal oficial. Os atalhos para canais grátis estão no Início, em <b>Grátis e oficial no YouTube</b>.');
+ if(/trailer/.test(t))return say('O trailer fica na tela de cada anime, logo abaixo da descrição. Toque no ▶ para ver no Ranako Player.');
+ if(/capa|imagem|sem foto/.test(t))return say('Se alguma capa não aparecer, vá em <b>Explorar</b> e toque em <b>Recarregar capas</b>. Espere uns 30 segundos com o app aberto.');
+ if(/marcar|episodio|visto|progresso do/.test(t))return say('Para marcar episódios: abra o anime e toque no círculo ✓ de um episódio, e ele e os anteriores ficam como vistos. Também dá para usar os botões − e + ou o <b>Marcar como visto</b> no player.');
+ if(/temporada|filme do|filmes de|ova/.test(t)&&!findAnime(raw))return say('Cada anime tem a seção <b>Temporadas, episódios e filmes</b>, com um botão para cada temporada e grupos separados para Filmes e Especiais.');
+ if(/instal|tela inicial|baixar o app|aplicativo/.test(t))return say('Para ter o Ranako como app: no Chrome, toque no menu ⋮ e em <b>Adicionar à tela inicial</b> ou <b>Instalar app</b>. Ele abre em tela cheia com o ícone do Ranako.');
+ if(/ajuda|como usa|o que da pra|funcoes|tutorial/.test(t)){quick(['Me recomenda algo','Como assistir grátis?','Como marcar episódio?','Instalar o app','Sortear um anime']);return say('Posso te ajudar com:<br>• recomendações ("quero um romance", "algo parecido com Naruto")<br>• achar um anime ("abrir Frieren")<br>• seu progresso e o que está assistindo<br>• como assistir grátis, trailers, temporadas e capas')}
+ const g=Object.keys(GA).find(k=>(' '+t+' ').includes(' '+k));
+ const a=findAnime(raw);
+ if(a&&/parecid|igual|tipo|estilo|como /.test(t)){const sim=A.filter(x=>x.id!==a.id&&notMine(x)).map(x=>[x,x.g.filter(z=>a.g.includes(z)).length+(Math.abs(x.y-a.y)<6?.5:0)]).sort((p,q)=>q[1]-p[1]).slice(0,12).map(x=>x[0]);
+  return say(`Se você curtiu <b>${esc(a.t)}</b>, experimente:`,pick(sim,4))}
+ if(a){setTimeout(()=>{open(a.id)},350);return say(`Abrindo <b>${esc(a.t)}</b> para você.`,[a])}
+ if(g||/recomend|sugest|indica|o que (eu )?assist|nao sei o que ver|me da uma dica/.test(t)){
+  const gen=g?GA[g]:null,fg=favGenres(),base=gen||fg[0];
+  let pool=A.filter(x=>notMine(x)&&(!base||x.g.includes(base)));
+  if(/filme/.test(t))pool=pool.filter(x=>x.tp==='Filme');else if(/curt|rapido|poucos ep/.test(t))pool=pool.filter(x=>x.ep<=13);
+  if(/novo|recente|lancamento/.test(t))pool=pool.filter(x=>x.y>=2020);if(/antigo|classic|nostalg/.test(t))pool=pool.filter(x=>x.y<=2005);
+  if(!pool.length)pool=A.filter(notMine);
+  return say(gen?`Separei uns de <b>${esc(gen)}</b> que você ainda não tem na lista:`:base?`Como você gosta de <b>${esc(base)}</b>, olha estes:`:'Alguns que eu acho que você vai curtir:',pick(pool,4))}
+ say('Hmm, não entendi bem 😅 Tente algo como "quero uma comédia", "abrir Frieren", "algo parecido com Naruto" ou "como assistir grátis?".')}
+let hello=0;
+function openSh(){$('#sh').hidden=false;$('#shTip').hidden=true;try{localStorage.setItem('ranako-shtip','1')}catch(e){}
+ if(!hello){hello=1;const h=new Date().getHours();say(`${h<12?'Bom dia':h<18?'Boa tarde':'Boa noite'}! Eu sou a <b>Shinobu</b>, sua assistente no Ranako. Quer uma recomendação ou ajuda com alguma coisa?`);quick(QD)}
+ setTimeout(()=>$('#shIn').focus({preventScroll:true}),200)}
+function send(t){me(t);const ty=document.createElement('div');ty.className='msg sh typing';ty.textContent='Shinobu está digitando…';log.appendChild(ty);log.scrollTop=log.scrollHeight;
+ setTimeout(()=>{ty.remove();reply(t)},450)}
+$('#shBtn').addEventListener('click',()=>$('#sh').hidden?openSh():($('#sh').hidden=true));
+$('#shClose').addEventListener('click',()=>$('#sh').hidden=true);
+$('#shForm').addEventListener('submit',e=>{e.preventDefault();e.stopPropagation();const v=$('#shIn').value.trim();if(!v)return;$('#shIn').value='';send(v)});
+$('#sh').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.shq){send(b.dataset.shq);return}
+ if(b.dataset.shopen){open(b.dataset.shopen);if(innerWidth<700)$('#sh').hidden=true}});
+let seen=null;try{seen=localStorage.getItem('ranako-shtip')}catch(e){}
+if(!seen)setTimeout(()=>{const tip=$('#shTip');tip.textContent='Oi! Eu sou a Shinobu. Toque em mim se precisar de ajuda 💫';tip.hidden=false;setTimeout(()=>tip.hidden=true,7000)},2600);
+$('#shTip').addEventListener('click',openSh);
+}
 /* ===== Ranako Player: vídeos oficiais do YouTube tocando com controles próprios ===== */
 let YTP=null,ytWait=null,plT=null,plCtx=null,plDrag=false;
 function ytApi(){if(window.YT&&YT.Player)return Promise.resolve();if(ytWait)return ytWait;
