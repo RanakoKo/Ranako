@@ -15,13 +15,13 @@
 <title>Ranako: seu universo de animes</title>
 <meta name="description" content="Ranako é um app grátis de animes: descubra mais de 390 títulos, veja trailers, temporadas e episódios, assista vídeos oficiais grátis e organize sua lista com a assistente Shinobu.">
 <meta name="keywords" content="animes, app de anime, lista de animes, trailers de anime, temporadas, episódios, Ranako">
-<link rel="canonical" href="https://ranakoko.github.io/Ranako/">
+<link rel="canonical" href="https://ranako.com.br/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Ranako">
 <meta property="og:title" content="Ranako: seu universo de animes">
 <meta property="og:description" content="Descubra animes, veja trailers e temporadas e organize sua lista. Grátis.">
-<meta property="og:url" content="https://ranakoko.github.io/Ranako/">
-<meta property="og:image" content="https://ranakoko.github.io/Ranako/icons/capa-1024x500.png">
+<meta property="og:url" content="https://ranako.com.br/">
+<meta property="og:image" content="https://ranako.com.br/icons/capa-1024x500.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="robots" content="index,follow">
 <meta name="google-site-verification" content="I6fqULsBIf0acAosBBvR25RxpsgA2cAMXmnL-GjMBkY" />
@@ -1096,7 +1096,7 @@ async function tlMake(){const ids=TL.pick.slice(0,20);$('#tlBody').innerHTML='<p
  const top=t.S[0]||t.A[0],low=t.D[0]||t.C[0];
  const note=`Pronto! ${top?`Coloquei <b>${esc(by(top).t)}</b> lá no topo, merecido demais. `:''}${low?`Já <b>${esc(by(low).t)}</b> ficou mais embaixo… mas gosto é gosto, hein? 😅 `:''}${mine?`Também levei em conta as notas que você deu.`:''}`;
  TL.res={t,note};TL.sel=null;tlDraw()}
-function tlText(){return 'Minha tier list no Ranako 🏆\n'+TIERS.map(([k])=>`${k}: ${TL.res.t[k].map(id=>by(id).t).join(', ')||'—'}`).join('\n')+'\n\nFeita com a Shinobu em ranakoko.github.io/Ranako'}
+function tlText(){return 'Minha tier list no Ranako 🏆\n'+TIERS.map(([k])=>`${k}: ${TL.res.t[k].map(id=>by(id).t).join(', ')||'—'}`).join('\n')+'\n\nFeita com a Shinobu em ranako.com.br'}
 $('#tlClose').addEventListener('click',tlClose);
 $('#tl').addEventListener('click',async e=>{const b=e.target.closest('button');const row=e.target.closest('.tier');
  if(!b&&row&&TL.sel&&TL.res){for(const k in TL.res.t)TL.res.t[k]=TL.res.t[k].filter(x=>x!==TL.sel);TL.res.t[row.dataset.tier].push(TL.sel);TL.sel=null;tlDraw();return}
