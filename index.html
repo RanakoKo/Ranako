@@ -276,6 +276,33 @@ nav .on{color:var(--acc)}
 <div id="sheet" role="dialog" aria-modal="true"><div class="sh" id="shade"></div><div class="pn" id="panel"></div></div>
 <div id="toast"></div>
 <style>
+#tl{position:fixed;inset:0;z-index:58;background:var(--bg);display:flex;flex-direction:column;overflow:auto;padding-top:env(safe-area-inset-top)}
+#tl[hidden]{display:none}
+.tlHead{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:2}
+.tlHead svg{width:40px;height:40px;border-radius:50%;flex:none}.tlHead div{flex:1}.tlHead b{display:block;font-size:18px}.tlHead small{color:var(--mute);font-size:13px}
+.tlBody{padding:14px;max-width:760px;width:100%;margin:0 auto}
+.tlSearch{position:relative}.tlSearch input{width:100%;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 14px;font-size:16px}
+.tlSug{display:grid;gap:6px;margin-top:8px}
+.tlSug button,.tlPick button{display:flex;align-items:center;gap:10px;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:6px 10px;text-align:left;min-height:44px}
+.tlSug .pv,.tlPick .pv,.tier .pv{width:30px;flex:none;aspect-ratio:2/3;border-radius:6px;overflow:hidden;position:relative}
+.tlSug .pv svg,.tlPick .pv svg,.tier .pv svg{width:100%;height:100%;display:block}
+.tlPick{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.tlPick button{font-size:13px;padding:4px 8px}
+.tlRow{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.tier{display:flex;border-radius:12px;overflow:hidden;border:1px solid var(--line);margin-bottom:8px;min-height:84px;background:var(--card)}
+.tier>b{width:54px;flex:none;display:grid;place-items:center;font-size:26px;font-weight:800;color:#0f1216}
+.tier .its{display:flex;flex-wrap:wrap;gap:6px;padding:8px;align-content:flex-start;flex:1}
+.tier .its button{width:54px;border:0;padding:0;background:none;text-align:center;font-size:10px;line-height:1.15;color:var(--mute)}
+.tier .its .pv{width:54px}
+.tier .its button.sel .pv{outline:3px solid var(--cy)}
+.tlNote{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;gap:10px;margin:12px 0}
+.tlNote svg{width:36px;height:36px;border-radius:50%;flex:none}
+</style>
+<div id="tl" hidden role="dialog" aria-modal="true" aria-label="Tier list da Shinobu">
+  <div class="tlHead"><svg viewBox="36 30 128 128"><use href="#shinobu" width="200" height="200"/></svg><div><b>Tier list da Shinobu</b><small id="tlSub">Escolha os animes e eu organizo</small></div><button class="ib" id="tlClose" aria-label="Fechar">✕</button></div>
+  <div class="tlBody" id="tlBody"></div>
+</div>
+<style>
 #dr{position:fixed;inset:0;z-index:55}
 #dr[hidden]{display:none}
 #dr .dsh{position:absolute;inset:0;background:rgba(0,0,0,.55);animation:fade .2s}
@@ -1022,7 +1049,7 @@ const GA={acao:'Ação',luta:'Ação',aventura:'Aventura',fantasia:'Fantasia',ma
 const say=(html,recs)=>{const d=document.createElement('div');d.className='msg sh';d.innerHTML=html+(recs&&recs.length?`<div class="recs">${recs.map(a=>`<button data-shopen="${a.id}"><div class="pv">${art(a)}${cov(a)}</div><span>${esc(a.t)}<small>${a.y} · ${esc(a.g.slice(0,2).join(', '))}</small></span></button>`).join('')}</div>`:'');log.appendChild(d);log.scrollTop=log.scrollHeight};
 const me=t=>{const d=document.createElement('div');d.className='msg me';d.textContent=t;log.appendChild(d);log.scrollTop=log.scrollHeight};
 const quick=q=>{$('#shQuick').innerHTML=q.map(x=>`<button data-shq="${esc(x)}">${esc(x)}</button>`).join('')};
-const QD=['Me recomenda algo','Fazer um quiz','Próximos lançamentos','Continuar assistindo','Sortear um anime','Meu progresso','Quem criou o Ranako?','Ajuda'];
+const QD=['Atividades','Tier list','Fazer um quiz','Me recomenda algo','Próximos lançamentos','Continuar assistindo','Sortear um anime','Meu progresso','Quem criou o Ranako?','Ajuda'];
 const pick=(arr,n)=>[...arr].sort(()=>Math.random()-.5).slice(0,n);
 const notMine=a=>!S.l[a.id];
 function favGenres(){const c={};Object.keys(S.l).forEach(id=>{const a=by(id);if(a)a.g.forEach(g=>c[g]=(c[g]||0)+(S.l[id].r||3))});return Object.entries(c).sort((x,y)=>y[1]-x[1]).map(x=>x[0])}
@@ -1033,6 +1060,57 @@ function findAnime(t){const x=' '+N(t)+' ';let best=null,bl=0;
  if(best)return best;
  let sc=null;for(const w of x.trim().split(' ')){const l=TOK[w];if(l&&w.length>=4&&!STOP.has(w)&&(!sc||l.length<sc.length))sc=l}
  return sc&&sc.length<=3?sc[0]:null}
+/* --- tier list --- */
+const TIERS=[['S','#ff4b3e',86],['A','#ff9f43',80],['B','#ffd166',74],['C','#4fd1e8',68],['D','#9aa5b1',0]];
+let TL={pick:[],res:null,sel:null};
+function tlOpen(){$('#tl').hidden=false;document.body.style.overflow='hidden';tlDraw()}
+function tlClose(){$('#tl').hidden=true;document.body.style.overflow=''}
+const tlItem=a=>`<div class="pv">${art(a)}${cov(a)}</div>`;
+function tlDraw(){const b=$('#tlBody');
+ if(!TL.res){$('#tlSub').textContent='Escolha de 3 a 20 animes e eu organizo';
+  b.innerHTML=`<div class="tlSearch"><input id="tlQ" placeholder="Buscar anime para adicionar" autocomplete="off"></div><div class="tlSug" id="tlSug"></div>
+  <div class="tlRow"><button class="btn gh" data-tl="mine">Usar minha lista</button><button class="btn gh" data-tl="rand">Sortear 10</button>${TL.pick.length?'<button class="btn gh" data-tl="clear">Limpar</button>':''}</div>
+  <b>${TL.pick.length} escolhido${TL.pick.length===1?'':'s'}</b><div class="tlPick">${TL.pick.map(id=>{const a=by(id);return `<button data-tlrm="${id}">${tlItem(a)}<span>${esc(a.t)} ✕</span></button>`}).join('')||'<span class="count">Nenhum ainda.</span>'}</div>
+  <button class="btn" data-tl="make" ${TL.pick.length<3?'disabled':''} style="width:100%;min-height:50px">Shinobu, monta a tier list! ✨</button>`;
+  $('#tlQ').addEventListener('input',tlSuggest);return}
+ $('#tlSub').textContent='Toque num anime e depois numa linha para mudar de lugar';
+ b.innerHTML=`<div class="tlNote"><svg viewBox="36 30 128 128"><use href="#shinobu" width="200" height="200"/></svg><span>${TL.res.note}</span></div>
+ ${TIERS.map(([k,c])=>`<div class="tier" data-tier="${k}"><b style="background:${c}">${k}</b><div class="its">${TL.res.t[k].map(id=>{const a=by(id);return `<button data-tlsel="${id}" class="${TL.sel===id?'sel':''}">${tlItem(a)}${esc(a.t.length>22?a.t.slice(0,20)+'…':a.t)}</button>`}).join('')}</div></div>`).join('')}
+ <div class="tlRow"><button class="btn" data-tl="copy">Copiar como texto</button><button class="btn gh" data-tl="new">Nova tier list</button></div>
+ <p class="count">A Shinobu se baseia na nota média da comunidade no AniList e nas suas próprias notas. Você pode mudar tudo à vontade.</p>`}
+function tlSuggest(){const q=norm($('#tlQ').value.trim());const box=$('#tlSug');if(q.length<2){box.innerHTML='';return}
+ const r=A.filter(a=>!TL.pick.includes(a.id)&&norm([a.t,NAME[a.id]||'',a.q||''].join(' ')).includes(q)).slice(0,6);
+ box.innerHTML=r.map(a=>`<button data-tladd="${a.id}">${tlItem(a)}<span>${esc(a.t)}<small style="display:block;color:var(--mute)">${a.y}</small></span></button>`).join('')||'<span class="count">Nada encontrado.</span>'}
+async function tlMake(){const ids=TL.pick.slice(0,20);$('#tlBody').innerHTML='<p class="count" style="text-align:center;padding:40px 0">A Shinobu está pensando… 🤔</p>';
+ const sc={};const withMal=ids.filter(id=>MAL[id]);
+ try{if(withMal.length){const q=`query{Page(perPage:50){media(idMal_in:[${withMal.map(id=>MAL[id]).join(',')}],type:ANIME){idMal averageScore meanScore}}}`;
+  const r=await getJSON('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({query:q})});
+  (((await r.json()).data||{}).Page||{media:[]}).media.forEach(m=>{const id=withMal.find(i=>MAL[i]===m.idMal);if(id)sc[id]=m.averageScore||m.meanScore||0})}}catch(e){}
+ const noSc=ids.filter(id=>!sc[id]).slice(0,10);
+ await Promise.all(noSc.map(async id=>{try{const a=by(id),m=await alq(`query($s:String){Media(search:$s,type:ANIME,sort:SEARCH_MATCH){idMal averageScore meanScore}}`,{s:NAME[id]||a.q||a.t});if(m){sc[id]=m.averageScore||m.meanScore||0;if(m.idMal&&!MAL[id])MAL[id]=m.idMal}}catch(e){}}));
+ const t={S:[],A:[],B:[],C:[],D:[]};let mine=0;
+ for(const id of ids){const m=S.l[id];let v=sc[id]||(CV[id]&&CV[id].s?CV[id].s*10:0);
+  if(m&&m.r){v=v?v*.5+[0,60,70,78,84,92][m.r]*.5:[0,60,70,78,84,92][m.r];mine++}
+  if(!v)v=76;const tier=TIERS.find(x=>v>=x[2])[0];t[tier].push(id)}
+ for(const k in t)t[k].sort((x,y)=>(sc[y]||0)-(sc[x]||0));
+ const top=t.S[0]||t.A[0],low=t.D[0]||t.C[0];
+ const note=`Pronto! ${top?`Coloquei <b>${esc(by(top).t)}</b> lá no topo, merecido demais. `:''}${low?`Já <b>${esc(by(low).t)}</b> ficou mais embaixo… mas gosto é gosto, hein? 😅 `:''}${mine?`Também levei em conta as notas que você deu.`:''}`;
+ TL.res={t,note};TL.sel=null;tlDraw()}
+function tlText(){return 'Minha tier list no Ranako 🏆\n'+TIERS.map(([k])=>`${k}: ${TL.res.t[k].map(id=>by(id).t).join(', ')||'—'}`).join('\n')+'\n\nFeita com a Shinobu em ranakoko.github.io/Ranako'}
+$('#tlClose').addEventListener('click',tlClose);
+$('#tl').addEventListener('click',async e=>{const b=e.target.closest('button');const row=e.target.closest('.tier');
+ if(!b&&row&&TL.sel&&TL.res){for(const k in TL.res.t)TL.res.t[k]=TL.res.t[k].filter(x=>x!==TL.sel);TL.res.t[row.dataset.tier].push(TL.sel);TL.sel=null;tlDraw();return}
+ if(!b)return;const d=b.dataset;
+ if(d.tladd){if(TL.pick.length>=20){toast('Máximo de 20 animes');return}TL.pick.push(d.tladd);tlDraw();setTimeout(()=>$('#tlQ')&&$('#tlQ').focus(),50);return}
+ if(d.tlrm){TL.pick=TL.pick.filter(x=>x!==d.tlrm);tlDraw();return}
+ if(d.tlsel){if(TL.sel&&TL.sel!==d.tlsel){TL.sel=d.tlsel}else TL.sel=TL.sel===d.tlsel?null:d.tlsel;tlDraw();if(TL.sel)toast('Agora toque na linha para onde quer mover');return}
+ const k=d.tl;if(!k)return;
+ if(k==='mine'){const ids=Object.keys(S.l).filter(by);if(!ids.length){toast('Sua lista está vazia');return}TL.pick=ids.slice(0,20);tlDraw();return}
+ if(k==='rand'){TL.pick=pick(A,10).map(a=>a.id);tlDraw();return}
+ if(k==='clear'){TL.pick=[];tlDraw();return}
+ if(k==='make'){tlMake();return}
+ if(k==='new'){TL={pick:[],res:null,sel:null};tlDraw();return}
+ if(k==='copy'){try{await navigator.clipboard.writeText(tlText());toast('Tier list copiada! Cole onde quiser')}catch(er){toast('Não consegui copiar aqui')}}});
 /* --- mini quiz --- */
 let QZ=null;
 function qzMake(){const pool=pick(A,40),qs=[];
@@ -1064,6 +1142,8 @@ async function upcoming(t){const now=new Date(),cy=now.getFullYear(),m=t.match(/
  catch(e){say('Não consegui buscar os lançamentos agora 😥 Tente de novo em alguns segundos.')}}
 function reply(raw){const t=N(raw);
  if(QZ&&/parar|sair|cancel/.test(t)){QZ=null;quick(QD);return say('Quiz encerrado. Quando quiser, é só pedir outro!')}
+ if(/tier ?list|tierlist|ranking dos|rankear|classificar (os|meus) animes/.test(t)){say('Bora montar uma tier list! Escolha os animes e eu organizo em S, A, B, C e D 🏆<br><button class="btn" data-shtl="1" style="margin-top:8px">Abrir tier list</button>');return}
+ if(/atividade|brincadeira|o que (a gente|podemos|da pra) fazer|tedio|entediad/.test(t)){say('Tenho duas atividades pra você 👇<div class="recs"><button data-shtl="1"><span>🏆 Tier list<small>Você escolhe os animes, eu organizo</small></span></button><button data-shq="Fazer um quiz"><span>❓ Quiz de animes<small>5 perguntas, valendo a sua honra</small></span></button></div>');return}
  if(/quiz|quis|teste|desafio|pergunta pra mim|me pergunta|jogar/.test(t)){QZ=qzMake();say('Bora! São 5 perguntas sobre os animes do Ranako. Toque na resposta certa 👇');setTimeout(qzAsk,500);return}
  if(/quem (te |o |a |voce |vc )?(criou|fez|desenvolveu|programou|inventou|desenhou|montou|construiu)|quem (e|eh) (o |a |seu |sua |teu |tua )?(criador|criadora|dono|dona|autor|autora|desenvolvedor|desenvolvedora|pai|mae)|criador|criadora|dono do|dona do|autor do|autora do|desenvolvedor|feito por|criado por|criada por|quem te fez/.test(t))return say('O Ranako foi criado por <b>Akodachi</b> ✨ E eu, a Shinobu, também nasci aqui no Ranako, criada pelo Akodachi para ser a assistente do app!');
  if(/lanca|lancamento|estreia|estrear|vai sair|vao sair|proxima temporada|proximos animes|em breve|novos animes|20\d\d/.test(t)&&/anime|lanc|estre|sair|20\d\d|temporada/.test(t)&&!findAnime(raw))return upcoming(t);
@@ -1122,7 +1202,7 @@ async function aiReply(raw){HIST.push({role:'user',content:raw});
  HIST.push({role:'assistant',content:out});say(fmtAI(out),mentioned(out).slice(0,3))}
 let hello=0;
 function openSh(){$('#sh').hidden=false;$('#shTip').hidden=true;try{localStorage.setItem('ranako-shtip','1')}catch(e){}
- if(!hello){hello=1;const h=new Date().getHours();say(`${h<12?'Bom dia':h<18?'Boa tarde':'Boa noite'}! Eu sou a <b>Shinobu</b>, sua assistente no Ranako. Pode me perguntar qualquer coisa!<br><small style="color:var(--mute)">Perguntas livres são respondidas por uma IA externa e gratuita. Não envie dados pessoais.</small>`);quick(QD)}
+ if(!hello){hello=1;const h=new Date().getHours();say(`${h<12?'Bom dia':h<18?'Boa tarde':'Boa noite'}! Eu sou a <b>Shinobu</b>, sua assistente no Ranako. Pode me perguntar qualquer coisa, ou escolher uma atividade:<div class="recs"><button data-shtl="1"><span>🏆 Montar uma tier list<small>Você escolhe os animes, eu organizo</small></span></button><button data-shq="Fazer um quiz"><span>❓ Quiz de animes<small>5 perguntas para testar você</small></span></button></div><small style="color:var(--mute)">Perguntas livres são respondidas por uma IA externa e gratuita. Não envie dados pessoais.</small>`);quick(QD)}
  setTimeout(()=>$('#shIn').focus({preventScroll:true}),200)}
 function send(t){me(t);const ty=document.createElement('div');ty.className='msg sh typing';ty.textContent='Shinobu está digitando…';log.appendChild(ty);log.scrollTop=log.scrollHeight;
  setTimeout(async()=>{try{await reply(t)}catch(e){}ty.remove()},450)}
@@ -1130,6 +1210,7 @@ $('#shBtn').addEventListener('click',()=>$('#sh').hidden?openSh():($('#sh').hidd
 $('#shClose').addEventListener('click',()=>$('#sh').hidden=true);
 $('#shForm').addEventListener('submit',e=>{e.preventDefault();e.stopPropagation();const v=$('#shIn').value.trim();if(!v)return;$('#shIn').value='';send(v)});
 $('#sh').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.shtl){tlOpen();return}
  if(b.dataset.qz!==undefined){qzAnswer(b.dataset.qz,b);return}
  if(b.dataset.shq){send(b.dataset.shq);return}
  if(b.dataset.shputer){b.disabled=true;loadPuter().then(()=>puter.auth.isSignedIn()?1:puter.auth.signIn()).then(()=>{puterOn=true;say('IA reserva ativada! Pode mandar sua pergunta de novo 💫')}).catch(()=>{b.disabled=false;say('Não deu para ativar agora. Tente de novo mais tarde.')});return}
