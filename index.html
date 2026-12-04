@@ -1187,19 +1187,33 @@ Lista da pessoa: ${mine}.`}
 const clean=x=>String(x||'').replace(/<think>[\s\S]*?<\/think>/g,'').split('\n').filter(l=>!/pollinations|🌸|sponsor|patrocinad|\bad\b.*http/i.test(l)).join('\n').trim().slice(0,1500);
 const fmtAI=x=>esc(x).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>');
 function mentioned(x){const k=' '+N(x)+' ',out=[];for(const a of A){const n=N(a.t);if(n.length>=4&&k.includes(' '+n+' ')&&!out.includes(a))out.push(a);if(out.length>=4)break}return out}
-async function viaPollinations(msgs){
- const gap=15500-(Date.now()-lastAI);if(gap>0)await wait(gap);lastAI=Date.now();
- const r=await getJSON1('https://text.pollinations.ai/openai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'openai',messages:msgs,private:true,referrer:'ranako'})});
- if(!r.ok)throw new Error('p'+r.status);const j=await r.json();const c=j&&j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content;if(!c)throw new Error('vazio');return c}
-let puterOn=false;
+let postBlock=0;
+async function viaPollinations(msgs){if(Date.now()<postBlock)throw new Error('pulado');
+ const gap=15500-(Date.now()-lastAI);if(gap>0)await wait(gap);
+ for(let k=0;k<2;k++){lastAI=Date.now();
+  const r=await getJSON1('https://text.pollinations.ai/openai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'openai',messages:msgs,private:true,referrer:'ranako'})});
+  if(r.ok){const j=await r.json();const c=j&&j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content;if(c)return c;throw new Error('vazio')}
+  if(r.status>=500&&k===0){await wait(3000);continue}if(r.status===429||r.status===402)postBlock=Date.now()+120000;throw new Error('p'+r.status)}
+ throw new Error('ocupado')}
+/* caminho alternativo do mesmo serviço, com a conversa resumida no endereço */
+async function viaPollinationsGet(msgs){const sys=msgs[0].content.slice(0,900);
+ const conv=msgs.slice(1).slice(-4).map(m=>(m.role==='user'?'Usuário: ':'Shinobu: ')+m.content.slice(0,300)).join('\n')+'\nShinobu:';
+ const gap=8000-(Date.now()-lastAI);if(gap>0)await wait(gap);lastAI=Date.now();
+ const r=await getJSON1('https://text.pollinations.ai/'+encodeURIComponent(conv.slice(-1400))+'?model=openai&private=true&referrer=ranako&system='+encodeURIComponent(sys));
+ if(!r.ok)throw new Error('g'+r.status);const t=(await r.text()).trim();if(!t||t.startsWith('{'))throw new Error('vazio');return t}
+let puterOn=false;try{puterOn=localStorage.getItem('ranako-puter')==='1'}catch(e){}
 function loadPuter(){return window.puter?Promise.resolve():new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='https://js.puter.com/v2/';sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)})}
-async function viaPuter(msgs){await loadPuter();const r=await puter.ai.chat(msgs);return typeof r==='string'?r:(r&&r.message&&(typeof r.message.content==='string'?r.message.content:(r.message.content||[]).map(p=>p.text||'').join('')))||String(r||'')}
+async function viaPuter(msgs){await loadPuter();if(!puter.auth.isSignedIn())throw new Error('sem login');const r=await puter.ai.chat(msgs);return typeof r==='string'?r:(r&&r.message&&(typeof r.message.content==='string'?r.message.content:(r.message.content||[]).map(p=>p.text||'').join('')))||String(r||'')}
+let aiFails=0;
 async function aiReply(raw){HIST.push({role:'user',content:raw});
  const msgs=[{role:'system',content:sysPrompt()},...HIST.slice(-10)];let out='';
- try{out=clean(await viaPollinations(msgs))}catch(e){}
- if(!out&&puterOn){try{out=clean(await viaPuter(msgs))}catch(e){}}
- if(!out){HIST.pop();say('Não consegui pensar numa resposta agora 😥 O serviço de IA gratuito pode estar ocupado. Tente de novo em alguns segundos, ou ative a IA reserva (precisa entrar numa conta grátis do Puter):<br><button class="btn gh" data-shputer="1" style="margin-top:8px">Ativar IA reserva</button>');return}
- HIST.push({role:'assistant',content:out});say(fmtAI(out),mentioned(out).slice(0,3))}
+ /* com a IA reserva ativada ela vem primeiro, porque é a mais estável */
+ const order=puterOn?[viaPuter,viaPollinations,viaPollinationsGet]:[viaPollinations,viaPollinationsGet];
+ for(const f of order){if(out)break;try{out=clean(await f(msgs))}catch(e){}}
+ if(!out){HIST.pop();aiFails++;
+  say(`Minha IA gratuita está sobrecarregada agora 😥 ${aiFails>1||!puterOn?'Para eu responder sem parar, ative a <b>IA reserva</b>: é grátis, só pede entrar numa conta do Puter uma vez.':'Tente de novo em alguns segundos.'}${puterOn?'':'<br><button class="btn" data-shputer="1" style="margin-top:8px">Ativar IA reserva</button>'}<br><small style="color:var(--mute)">Enquanto isso, posso recomendar animes, fazer quiz, tier list e mostrar lançamentos sem precisar da IA.</small>`);
+  quick(['Atividades','Me recomenda algo','Próximos lançamentos']);return}
+ aiFails=0;HIST.push({role:'assistant',content:out});say(fmtAI(out),mentioned(out).slice(0,3))}
 let hello=0;
 function openSh(){$('#sh').hidden=false;$('#shTip').hidden=true;try{localStorage.setItem('ranako-shtip','1')}catch(e){}
  if(!hello){hello=1;const h=new Date().getHours();say(`${h<12?'Bom dia':h<18?'Boa tarde':'Boa noite'}! Eu sou a <b>Shinobu</b>, sua assistente no Ranako. Pode me perguntar qualquer coisa, ou escolher uma atividade:<div class="recs"><button data-shtl="1"><span>🏆 Montar uma tier list<small>Você escolhe os animes, eu organizo</small></span></button><button data-shq="Fazer um quiz"><span>❓ Quiz de animes<small>5 perguntas para testar você</small></span></button></div><small style="color:var(--mute)">Perguntas livres são respondidas por uma IA externa e gratuita. Não envie dados pessoais.</small>`);quick(QD)}
@@ -1213,7 +1227,7 @@ $('#sh').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(b.dataset.shtl){tlOpen();return}
  if(b.dataset.qz!==undefined){qzAnswer(b.dataset.qz,b);return}
  if(b.dataset.shq){send(b.dataset.shq);return}
- if(b.dataset.shputer){b.disabled=true;loadPuter().then(()=>puter.auth.isSignedIn()?1:puter.auth.signIn()).then(()=>{puterOn=true;say('IA reserva ativada! Pode mandar sua pergunta de novo 💫')}).catch(()=>{b.disabled=false;say('Não deu para ativar agora. Tente de novo mais tarde.')});return}
+ if(b.dataset.shputer){b.disabled=true;loadPuter().then(()=>puter.auth.isSignedIn()?1:puter.auth.signIn()).then(()=>{puterOn=true;try{localStorage.setItem('ranako-puter','1')}catch(e){}say('IA reserva ativada! Agora eu respondo bem mais 💫 Pode mandar sua pergunta de novo.')}).catch(()=>{b.disabled=false;say('Não deu para ativar agora. Tente de novo mais tarde.')});return}
  if(b.dataset.shopen){open(b.dataset.shopen);if(innerWidth<700)$('#sh').hidden=true}});
 let seen=null;try{seen=localStorage.getItem('ranako-shtip')}catch(e){}
 if(!seen)setTimeout(()=>{const tip=$('#shTip');tip.textContent='Oi! Eu sou a Shinobu. Toque em mim se precisar de ajuda 💫';tip.hidden=false;setTimeout(()=>tip.hidden=true,7000)},2600);
