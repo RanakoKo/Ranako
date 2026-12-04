@@ -74,6 +74,9 @@ header .sp{flex:1}
 </div></header>
 
 <style>
+.chans{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.chans a{display:block;padding:14px;border-radius:14px;background:var(--card);border:1px solid var(--line);color:var(--ink);text-decoration:none;min-height:44px}
+.chans b{display:block}.chans span{font-size:13px;color:var(--mute)}
 .view{display:none}.view.on{display:block}
 .hero{margin:18px 0 8px;border-radius:22px;overflow:hidden;position:relative;min-height:300px;display:flex;align-items:flex-end;color:#fff;background:#0f1216}
 .hero .art{position:absolute;inset:0}
@@ -106,6 +109,13 @@ img.cv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-
   <div class="hero" id="hero"></div>
   <div class="dots" id="dots"></div>
   <h2>Em alta no Ranako</h2><div class="row" id="rowTop"></div>
+  <h2>Grátis e oficial no YouTube</h2>
+  <div class="chans">
+    <a href="https://www.youtube.com/results?search_query=NAISU+Brasil+anime" target="_blank" rel="noopener"><b>NAISU</b><span>Sakura Card Captors e Future Boy Conan, dublados</span></a>
+    <a href="https://www.youtube.com/@MuseBrasil" target="_blank" rel="noopener"><b>Muse Brasil</b><span>Séries completas legendadas</span></a>
+    <a href="https://www.youtube.com/@CrunchyrollBR" target="_blank" rel="noopener"><b>Crunchyroll Brasil</b><span>Episódios e especiais liberados de vez em quando</span></a>
+    <a href="https://www.youtube.com/results?search_query=Yu-Gi-Oh!+Portugu%C3%AAs+Brasileiro+Oficial" target="_blank" rel="noopener"><b>Yu-Gi-Oh! Oficial BR</b><span>Primeiras temporadas dubladas</span></a>
+  </div>
   <h2>Continuar assistindo</h2><div class="row" id="rowCont"></div>
   <h2>Filmes</h2><div class="row" id="rowFilm"></div>
   <h2>Clássicos</h2><div class="row" id="rowClas"></div>
@@ -219,6 +229,12 @@ nav .on{color:var(--acc)}
 .films{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px;margin-top:10px}
 .fm{font-size:13px}.fm .pv{aspect-ratio:2/3;border-radius:12px;background:var(--line) center/cover;margin-bottom:6px}
 .fm b{display:block;font-size:13px;line-height:1.25}.fm span{color:var(--mute)}
+.free{margin:10px 0 14px;padding:14px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
+.free>b{display:block;margin-bottom:8px}
+.fv{display:flex;align-items:center;gap:10px;margin:8px 0}
+.fv small{flex:1;color:var(--mute);font-size:13px}
+.ytadd{display:flex;gap:8px;margin-top:10px}
+.ytadd input{flex:1;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:0 12px;font-size:16px}
 #toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:40;opacity:0;transition:opacity .25s;pointer-events:none}
 #toast.on{opacity:1}
 </style>
@@ -420,10 +436,29 @@ function refresh(){home();search();list()}
 /* ===== Temporadas, episódios e filmes (dados do AniList, ligados pelo ID do MyAnimeList) ===== */
 S.w=S.w||{};
 const FR={},frSel={};
-const RQ=`id idMal format episodes status startDate{year month} title{romaji english} externalLinks{site url type} streamingEpisodes{title thumbnail url site} relations{edges{relationType node{id type format episodes status startDate{year} title{romaji english} coverImage{large}}}}`;
+const RQ=`id idMal format episodes status startDate{year month} title{romaji english} externalLinks{site url type language notes isDisabled} streamingEpisodes{title thumbnail url site} relations{edges{relationType node{id type format episodes status startDate{year} title{romaji english} coverImage{large}}}}`;
 async function alq(q,v){for(let k=0;k<3;k++){const r=await getJSON('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({query:q,variables:v})});
  if(r.status===429){await wait(2500);continue}const j=await r.json();return j.data&&j.data.Media}return null}
 const okUrl=u=>typeof u==='string'&&/^https:\/\//.test(u);
+/* lê um link do YouTube e devolve o que dá para tocar dentro do app */
+function ytParse(u){try{const x=new URL(u.trim());const h=x.hostname.replace(/^www\.|^m\./,'');
+ const ok=v=>v&&/^[\w-]{6,64}$/.test(v)?v:'';
+ if(h==='youtu.be')return{v:ok(x.pathname.slice(1)),l:ok(x.searchParams.get('list'))};
+ if(h==='youtube.com'||h==='music.youtube.com'){const v=x.searchParams.get('v')||(x.pathname.match(/^\/(?:embed|shorts|live)\/([\w-]+)/)||[])[1];return{v:ok(v),l:ok(x.searchParams.get('list'))}}
+ }catch(e){}return{v:'',l:''}}
+const ytEmbed=p=>p.l?`https://www.youtube-nocookie.com/embed/videoseries?list=${p.l}&rel=0&playsinline=1`:`https://www.youtube-nocookie.com/embed/${p.v}?rel=0&playsinline=1`;
+/* vídeos grátis e oficiais conferidos à mão */
+const FREE={sakura:[{u:'https://www.youtube.com/watch?v=mv7qSWF7ohc',n:'Episódio 1 dublado · canal oficial NAISU'}]};
+S.yt=S.yt||{};
+function freeBlock(id,m){
+ const fromAni=((m&&m.externalLinks)||[]).filter(l=>!l.isDisabled&&/youtube/i.test(l.site||'')&&okUrl(l.url)).map(l=>({u:l.url,n:[l.notes,l.language].filter(Boolean).join(' · ')||'Canal oficial'}));
+ const mine=(S.yt[id]||[]).map(u=>({u,n:'Link que você adicionou',mine:1}));
+ const root=!m||!FR[id]||m.id===FR[id].root;const all=[...(root?FREE[id]||[]:[]),...fromAni,...(root?mine:[])].map(x=>({...x,p:ytParse(x.u)})).filter(x=>x.p.v||x.p.l);
+ return `<div class="free"><b>Assistir grátis no app</b>
+ ${all.length?all.map((x,i)=>`<div class="fv"><button class="btn" data-yt="${i}">▶ ${x.p.l?'Playlist':'Vídeo'}</button><small>${esc(x.n)}</small>${x.mine?`<button class="ib" data-ytdel="${esc(x.u)}" aria-label="Remover link">✕</button>`:''}</div>`).join('')+'<div id="ytBox"></div>'
+  :'<small class="count">Nenhum vídeo grátis oficial encontrado para este anime.</small>'}
+ <form class="ytadd" id="ytAdd"><input id="ytUrl" type="url" inputmode="url" placeholder="Colar link do YouTube de um canal oficial" aria-label="Link do YouTube"><button class="btn gh">Adicionar</button></form>
+ </div>`.replace(/data-yt="(\d+)"/g,(_,i)=>`data-yt="${esc(ytEmbed(all[+i].p))}"`);}
 const ttl=t=>t&&(t.english||t.romaji)||'';
 const FMT={TV:'Temporada',TV_SHORT:'Temporada',ONA:'Temporada',MOVIE:'Filme',OVA:'OVA',SPECIAL:'Especial',MUSIC:'Clipe'};
 async function franchise(id){
@@ -461,7 +496,8 @@ function frRender(id){const f=FR[id],box=$('#frBody');if(!box||$('#sheet').datas
  }else{const m=f.seasons.find(x=>'s'+x.id===sel),isRoot=m.id===f.root,eps=epList(m,isRoot?by(id).ep:0),w=isRoot&&S.l[id]?(S.l[id].e||0):(S.w[m.id]||0);
   const links=((m.externalLinks)||[]).filter(l=>l.type==='STREAMING'&&okUrl(l.url));
   body=`<div class="frinfo">${esc(ttl(m.title))}${m.startDate&&m.startDate.year?' · '+m.startDate.year:''} · ${m.episodes?m.episodes+' episódios':m.status==='RELEASING'?'em exibição':'episódios a anunciar'}${m.status==='RELEASING'?' · em exibição':''}</div>
-  ${links.length?`<div class="frinfo">Onde assistir</div><div class="links">${links.map(l=>`<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.site)}</a>`).join('')}</div>`:''}
+  ${freeBlock(id,m)}
+  ${links.length?`<div class="frinfo">Onde assistir (oficial)</div><div class="links">${links.map(l=>`<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.site)}</a>`).join('')}</div>`:''}
   ${m.format==='MOVIE'?'':eps.length?`<div class="eps">${eps.slice(0,epLim).map(e=>`<div class="epr"><div class="th" style="${e.th?`background-image:url('${esc(e.th)}')`:''}">${e.th?'':e.n}</div><div class="m"><b>Episódio ${e.n}</b>${e.t?`<small>${esc(e.t)}</small>`:''}${e.u?`<a href="${esc(e.u)}" target="_blank" rel="noopener">Assistir no ${esc(e.site||'site oficial')}</a>`:''}</div><button class="ck ${e.n<=w?'on':''}" data-ck="${m.id}:${e.n}" aria-label="Marcar episódio ${e.n} como visto">✓</button></div>`).join('')}</div>
   ${eps.length>epLim?`<div style="text-align:center;margin-top:12px"><button class="btn gh" id="epMore">Mostrar mais episódios (${eps.length-epLim})</button></div>`:''}`:'<p class="count">A lista de episódios ainda não foi divulgada.</p>'}`;
  }
@@ -492,6 +528,8 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button');
  if(d.r){S.l[cur].r=+d.r;save();refresh();open(cur);return}
  if(d.rm){delete S.l[d.rm];save();refresh();$('#sheet').classList.remove('on');toast('Removido da lista');return}
  if(d.play){const c=CV[d.play];if(c&&c.tr)$('#tr').innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${c.tr}?autoplay=1&rel=0&playsinline=1" title="Trailer" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;return}
+ if(d.yt){const box=$('#ytBox');if(box&&/^https:\/\/www\.youtube-nocookie\.com\/embed\//.test(d.yt)){box.innerHTML=`<div class="tr"><iframe src="${esc(d.yt)}&autoplay=1" title="Vídeo" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div><p class="count">Se aparecer "vídeo indisponível", o canal bloqueou esse vídeo no Brasil ou fora do YouTube.</p>`;box.scrollIntoView({behavior:'smooth',block:'center'})}return}
+ if(d.ytdel){S.yt[cur]=(S.yt[cur]||[]).filter(u=>u!==d.ytdel);save();frRender(cur);return}
  if(d.fr){frSel[cur]=d.fr;epLim=40;frRender(cur);return}
  if(b.id==='epMore'){epLim+=60;frRender(cur);return}
  if(d.ck){const [sid,nn]=d.ck.split(':').map(Number),f0=FR[cur],w=f0&&f0.root===sid&&S.l[cur]?(S.l[cur].e||0):(S.w[sid]||0),v=nn===w?nn-1:nn;S.w[sid]=v;
@@ -501,6 +539,9 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button');
   save();refresh();if(added){open(cur);toast('Adicionado em "Assistindo"')}else frRender(cur);return}
  if(d.id){open(d.id)}
 });
+document.addEventListener('submit',e=>{if(e.target.id!=='ytAdd')return;e.preventDefault();const cur=$('#sheet').dataset.id,u=$('#ytUrl').value,p=ytParse(u);
+ if(!p.v&&!p.l){toast('Esse link não parece ser do YouTube');return}
+ S.yt[cur]=[...new Set([...(S.yt[cur]||[]),u.trim()])];save();toast('Link salvo neste anime');frRender(cur);});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#sheet').classList.remove('on')});
 $('#q').addEventListener('input',()=>{lim=30;search()});
 refresh();auto();loadCovers();
