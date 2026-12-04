@@ -157,6 +157,7 @@ img.cv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-
     <input id="q" type="search" placeholder="Buscar entre 399 animes" aria-label="Buscar"></label>
   <div class="chips" id="chips"></div>
   <div class="count" id="count"></div>
+  <div class="count" id="cvMiss" hidden></div>
   <button class="btn gh" id="reCv" style="margin-top:10px">Recarregar capas</button>
   <div class="grid" id="results"></div>
   <div style="text-align:center;margin:20px 0"><button class="btn gh" id="more" hidden>Mostrar mais</button></div>
@@ -501,7 +502,8 @@ try{CV=JSON.parse(localStorage.getItem('ranako-cv')||'{}')}catch(e){}
 A.forEach(a=>{const c=CV[a.id];if(c&&c.ep>0&&a.tp!=='Filme')a.ep=c.ep;if(c&&c.mal&&!MAL[a.id])MAL[a.id]=c.mal});
 const cov=a=>{const c=CV[a.id];return `<img class="cv" data-cv="${a.id}" alt="" loading="lazy" ${c&&c.i?`src="${esc(c.i)}"`:'hidden'}>`};
 const mal=a=>{const c=CV[a.id];return `<span class="mal" data-sc="${a.id}" ${c&&c.s?'':'hidden'}>MAL ${c&&c.s?c.s.toFixed(1):''}</span>`};
-function paint(id){const c=CV[id];
+let updT=null;
+function paint(id){clearTimeout(updT);updT=setTimeout(()=>{typeof updMissing==='function'&&updMissing();if(onlyMiss)search()},800);const c=CV[id];
  if(c.i)document.querySelectorAll(`img[data-cv="${id}"]`).forEach(i=>{if(i.getAttribute('src')!==c.i)i.src=c.i;i.hidden=false});
  document.querySelectorAll(`[data-sc="${id}"]`).forEach(s=>{if(c.s){s.textContent='MAL '+c.s.toFixed(1);s.hidden=false}});}
 const wait=ms=>new Promise(z=>setTimeout(z,ms));
@@ -575,15 +577,27 @@ async function loadCovers(){if(busy)return;busy=1;
  }
  busy=0;fixMissing();}
 let fixing=0;
-async function fixMissing(only){if(fixing)return;fixing=1;
- const miss=(only||A.map(a=>a.id)).filter(id=>!(CV[id]&&CV[id].i));
- if(miss.length){await aniSearch(miss);
-  let bad=0;for(const id of miss.filter(id=>!(CV[id]&&CV[id].i)&&MAL[id])){if(bad>2)break;
-   try{const r=await getJSON1('https://api.jikan.moe/v4/anime/'+MAL[id]);if(!r.ok){bad++;continue}
-    const d=(await r.json()).data||{},im=d.images||{},src=(im.webp&&im.webp.large_image_url)||(im.jpg&&im.jpg.large_image_url);
-    if(src&&/^https:\/\//.test(src)){CV[id]={...(CV[id]||{}),i:src,t:Date.now(),v:2};keep();paint(id)}}catch(e){bad++}
-   await wait(450)}}
- fixing=0;}
+const noCover=()=>A.filter(a=>!(CV[a.id]&&CV[a.id].i));
+const setCover=(id,src,extra)=>{if(!src||!/^https:\/\//.test(src))return false;CV[id]={...(CV[id]||{}),...(extra||{}),i:src,t:Date.now(),v:2};keep();paint(id);return true};
+async function fixMissing(only){if(fixing)return;fixing=1;updMissing();
+ const left=()=>(only||A.map(a=>a.id)).filter(id=>!(CV[id]&&CV[id].i));
+ if(left().length)await aniSearch(left());
+ /* fonte 2: MyAnimeList (Jikan) pelo número do anime */
+ let bad=0;for(const id of left().filter(id=>MAL[id])){if(bad>2)break;
+  try{const r=await getJSON1('https://api.jikan.moe/v4/anime/'+MAL[id]);if(!r.ok){bad++;continue}bad=0;
+   const d=(await r.json()).data||{},im=d.images||{};setCover(id,(im.webp&&im.webp.large_image_url)||(im.jpg&&im.jpg.large_image_url))}catch(e){bad++}
+  await wait(450)}
+ /* fontes 3 e 4: para cada anime que faltar, tenta o MyAnimeList pelo nome e, se não achar, o Kitsu */
+ let badJ=0,badK=0;for(const id of left()){if(badJ>2&&badK>2)break;const a=by(id),nm=NAME[id]||a.q||a.t;let ok=false;
+  if(badJ<=2){try{const r=await getJSON1('https://api.jikan.moe/v4/anime?limit=1&q='+encodeURIComponent(nm));
+   if(r.ok){badJ=0;const d=((await r.json()).data||[])[0];if(d){const im=d.images||{};ok=setCover(id,(im.webp&&im.webp.large_image_url)||(im.jpg&&im.jpg.large_image_url),{mal:d.mal_id||0});if(ok&&d.mal_id&&!MAL[id])MAL[id]=d.mal_id}}else badJ++}catch(e){badJ++}}
+  if(!ok&&badK<=2){try{const r=await getJSON1('https://kitsu.io/api/edge/anime?page%5Blimit%5D=1&filter%5Btext%5D='+encodeURIComponent(nm),{headers:{Accept:'application/vnd.api+json'}});
+   if(r.ok){badK=0;const d=((await r.json()).data||[])[0],pi=d&&d.attributes&&d.attributes.posterImage;if(pi)ok=setCover(id,pi.large||pi.medium||pi.original)}else badK++}catch(e){badK++}}
+  await wait(450)}
+ fixing=0;updMissing();}
+function updMissing(){const el=$('#cvMiss');if(!el)return;const n=noCover().length;
+ el.hidden=!n;el.innerHTML=n?`${n} ${n===1?'anime ainda sem capa':'animes ainda sem capa'}${fixing?' · buscando…':''} <button class="alink" id="cvShow">${onlyMiss?'Mostrar todos':'Ver quais'}</button> <button class="alink" id="cvRetry">Tentar de novo</button>`:'';}
+let onlyMiss=false;
 const broken=new Set();
 document.addEventListener('error',e=>{const i=e.target;if(!(i.classList&&i.classList.contains('cv')))return;i.hidden=true;
  const id=i.dataset.cv;if(broken.has(id))return;broken.add(id);if(CV[id]){delete CV[id].i;keep()}setTimeout(()=>fixMissing([id]),1500)},true);
@@ -625,7 +639,7 @@ function auto(){clearInterval(ft);if(!S.cfg.rotate)return;ft=setInterval(()=>{fi
 const G=['Todos',...[...new Set(A.flatMap(a=>a.g))].sort()];let gs='Todos',lim=30;
 const norm=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 function search(){const q=norm($('#q').value.trim());
- const r=A.filter(a=>(gs==='Todos'||a.g.includes(gs))&&(!q||norm([a.t,a.st,...a.g].join(' ')).includes(q)));
+ const r=A.filter(a=>(gs==='Todos'||a.g.includes(gs))&&(!q||norm([a.t,a.st,...a.g].join(' ')).includes(q))&&(!onlyMiss||!(CV[a.id]&&CV[a.id].i)));
  $('#chips').innerHTML=G.map(g=>`<button class="chip ${g===gs?'on':''}" data-g="${g}">${g}</button>`).join('');
  $('#count').textContent=r.length+(r.length===1?' título':' títulos');
  $('#results').innerHTML=r.length?r.slice(0,lim).map(tile).join(''):'<div class="empty">Nada encontrado. Tente outro nome ou gênero.</div>';
@@ -743,6 +757,8 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button');
  if(ev.target.id==='shade'){$('#sheet').classList.remove('on');return}
  if(!b)return;const d=b.dataset,cur=$('#sheet').dataset.id;
  if(b.id==='close'){$('#sheet').classList.remove('on');return}
+ if(b.id==='cvShow'){onlyMiss=!onlyMiss;lim=999;search();updMissing();return}
+ if(b.id==='cvRetry'){toast('Procurando as capas que faltam…');fixMissing();return}
  if(b.id==='reCv'){CV={};try{localStorage.removeItem('ranako-cv')}catch(e){}toast('Buscando as capas de novo…');setTimeout(()=>location.reload(),600);return}
  if(b.id==='more'){lim+=30;search();return}
  if(b.id==='rollBtn'){const pool=A.filter(a=>!S.l[a.id]||S.l[a.id].s==='p');const a=pool[Math.floor(Math.random()*pool.length)]||A[0];toast('A roleta escolheu: '+a.t);open(a.id);return}
