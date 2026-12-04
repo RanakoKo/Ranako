@@ -65,11 +65,13 @@ header .wrap{display:flex;align-items:center;gap:10px;height:60px}
 header svg{width:32px;height:32px}
 header b{font-size:21px;font-weight:800}
 header .sp{flex:1}
+.brand{display:flex;align-items:center;gap:10px;border:0;background:none;padding:6px 8px 6px 0;min-height:44px;border-radius:12px}
+.brand .chev{width:16px!important;height:16px!important;fill:none;stroke:var(--mute);stroke-width:2.4}
 .ib{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center}
 .ib svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2}
 </style>
 <header><div class="wrap">
-  <svg viewBox="0 0 120 120"><use href="#mark"/></svg><b>Ranako</b><span class="sp"></span>
+  <button class="brand" id="menuBtn" aria-label="Abrir menu do Ranako"><svg viewBox="0 0 120 120"><use href="#mark"/></svg><b>Ranako</b><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><span class="sp"></span>
   <button class="ib" id="rollBtn" aria-label="Sortear um anime" title="Roleta"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8" cy="8" r="1.3" fill="currentColor"/><circle cx="16" cy="16" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/></svg></button>
 </div></header>
 
@@ -242,6 +244,45 @@ nav .on{color:var(--acc)}
 <div id="sheet" role="dialog" aria-modal="true"><div class="sh" id="shade"></div><div class="pn" id="panel"></div></div>
 <div id="toast"></div>
 <style>
+#dr{position:fixed;inset:0;z-index:55}
+#dr[hidden]{display:none}
+#dr .dsh{position:absolute;inset:0;background:rgba(0,0,0,.55);animation:fade .2s}
+@keyframes fade{from{opacity:0}}
+#dr .dp{position:absolute;top:0;bottom:0;left:0;width:min(380px,88vw);background:var(--bg);border-right:1px solid var(--line);display:flex;flex-direction:column;animation:slide .25s ease-out;padding-top:env(safe-area-inset-top)}
+@keyframes slide{from{transform:translateX(-40px);opacity:0}}
+.dHead{display:flex;align-items:center;gap:10px;padding:14px 14px 14px 18px;border-bottom:1px solid var(--line)}
+.dHead svg{width:34px;height:34px}.dHead b{flex:1;font-size:20px;font-weight:800}
+.dBody{flex:1;overflow:auto;padding:10px 14px 24px}
+.dItem{display:flex;align-items:center;gap:14px;width:100%;min-height:54px;padding:10px 12px;border:0;background:none;border-radius:14px;text-align:left;font-size:16px;font-weight:600}
+.dItem:hover,.dItem:focus-visible{background:var(--card)}
+.dItem svg{width:22px;height:22px;fill:none;stroke:var(--acc);stroke-width:2;flex:none}
+.dItem small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.dSep{height:1px;background:var(--line);margin:8px 4px}
+.dLabel{font-size:13px;color:var(--mute);margin:14px 4px 6px}
+.set{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border-radius:14px;background:var(--card);border:1px solid var(--line);margin-bottom:8px}
+.set span{font-size:15px}.set small{display:block;color:var(--mute);font-size:12px}
+.sw{width:52px;height:30px;border-radius:15px;border:0;background:var(--line);position:relative;flex:none}
+.sw::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .2s}
+.sw.on{background:var(--acc)}.sw.on::after{left:25px}
+.segm{display:flex;gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:3px}
+.segm button{border:0;background:none;border-radius:8px;min-height:34px;padding:0 10px;font-size:13px;color:var(--mute)}
+.segm .on{background:var(--acc);color:#fff}
+.hDay{font-size:13px;color:var(--mute);margin:14px 4px 6px;font-weight:600}
+.hRow{display:flex;gap:10px;align-items:center;width:100%;padding:8px;border:0;background:var(--card);border-radius:12px;margin-bottom:6px;text-align:left}
+.hRow .pv{width:38px;flex:none;aspect-ratio:2/3;border-radius:7px;overflow:hidden;position:relative}
+.hRow .pv svg{width:100%;height:100%;display:block}
+.hRow b{display:block;font-size:14px}.hRow small{color:var(--mute);font-size:13px}
+.hRow time{margin-left:auto;font-size:12px;color:var(--mute);flex:none}
+.cred p{margin:0 0 12px;color:var(--mute);font-size:15px}.cred b{color:var(--ink)}
+.cred a{color:var(--cy)}
+.danger{color:var(--acc)!important;border-color:var(--acc)!important}
+</style>
+<div id="dr" hidden role="dialog" aria-modal="true" aria-label="Menu do Ranako">
+  <div class="dsh" id="drShade"></div>
+  <div class="dp"><div class="dHead"><button class="ib" id="drBack" aria-label="Voltar" hidden><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><svg viewBox="0 0 120 120" id="drLogo"><use href="#mark"/></svg><b id="drTitle">Menu</b><button class="ib" id="drClose" aria-label="Fechar menu"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="dBody" id="drBody"></div></div>
+</div>
+<style>
 #shBtn{position:fixed;right:14px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:25;width:62px;height:62px;border-radius:50%;border:2px solid var(--acc);background:var(--card);padding:0;box-shadow:0 8px 24px rgba(0,0,0,.35);transition:transform .2s}
 #shBtn:active{transform:scale(.94)}
 #shBtn svg{width:100%;height:100%;display:block;border-radius:50%}
@@ -358,7 +399,7 @@ nav .on{color:var(--acc)}
     </div>
     <div class="plRow">
       <button class="pb" id="plMute" aria-label="Som">🔊</button>
-      <select id="plSpeed" aria-label="Velocidade"><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
+      <select id="plSpeed" aria-label="Velocidade"><option value="0.75">0.75×</option><option value="1">1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
       <button class="pb" id="plFull" aria-label="Tela cheia">⛶</button>
       <button class="plWatch" id="plWatch">✓ Marcar como visto</button>
     </div>
@@ -407,8 +448,19 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 let S={};
 try{S=JSON.parse(localStorage.getItem('ranako')||'{}')}catch(e){}
 S.l=S.l||{};
-const save=()=>{try{localStorage.setItem('ranako',JSON.stringify(S))}catch(e){}};
-if(!Object.keys(S.l).length&&!S.seeded){S.l={frieren:{s:'w',e:9},sg:{s:'w',e:14},fmab:{s:'d',e:64,r:5}};S.seeded=1;save()}
+S.h=S.h||[];S.cfg=Object.assign({theme:'auto',shinobu:true,rotate:true,speed:1,spoil:false},S.cfg||{});
+let prevL=JSON.parse(JSON.stringify(S.l||{}));
+const ST0={w:'Assistindo',p:'Quero ver',d:'Concluído'};
+function diffLog(){const now=Date.now(),cur=S.l||{};
+ for(const id in cur){const a=cur[id],b=prevL[id];
+  if(!b)S.h.unshift({id,t:now,k:'add',s:a.s});
+  else{if((a.e||0)>(b.e||0))S.h.unshift({id,t:now,k:'ep',from:(b.e||0)+1,to:a.e});
+   if(a.s!==b.s&&!(a.s==='w'&&(a.e||0)>(b.e||0)))S.h.unshift({id,t:now,k:'st',s:a.s});
+   if((a.r||0)!==(b.r||0)&&a.r)S.h.unshift({id,t:now,k:'rate',r:a.r})}}
+ for(const id in prevL)if(!cur[id])S.h.unshift({id,t:now,k:'rm'});
+ S.h=S.h.slice(0,500);prevL=JSON.parse(JSON.stringify(cur))}
+const save=()=>{diffLog();try{localStorage.setItem('ranako',JSON.stringify(S))}catch(e){}};
+if(!Object.keys(S.l).length&&!S.seeded){prevL={frieren:{s:'w',e:9},sg:{s:'w',e:14},fmab:{s:'d',e:64,r:5}};S.l={frieren:{s:'w',e:9},sg:{s:'w',e:14},fmab:{s:'d',e:64,r:5}};S.seeded=1;save()}
 
 let CV={};
 try{CV=JSON.parse(localStorage.getItem('ranako-cv')||'{}')}catch(e){}
@@ -533,7 +585,7 @@ function home(){hero();
  $('#rowIse').innerHTML=gr('Isekai');$('#rowRom').innerHTML=gr('Romance');$('#rowEsp').innerHTML=gr('Esporte');
  $('#rowMis').innerHTML=A.filter(a=>a.g.includes('Mistério')||a.g.includes('Suspense')).slice(0,14).map(tile).join('');
  $('#rowNew').innerHTML=[...A].sort((x,y)=>y.y-x.y).slice(0,14).map(tile).join('');}
-function auto(){clearInterval(ft);ft=setInterval(()=>{fi=(fi+1)%feat.length;hero()},6000)}
+function auto(){clearInterval(ft);if(!S.cfg.rotate)return;ft=setInterval(()=>{fi=(fi+1)%feat.length;hero()},6000)}
 
 /* Explorar */
 const G=['Todos',...[...new Set(A.flatMap(a=>a.g))].sort()];let gs='Todos',lim=30;
@@ -688,6 +740,81 @@ document.addEventListener('submit',e=>{if(e.target.id!=='ytAdd')return;e.prevent
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#sheet').classList.remove('on')});
 $('#q').addEventListener('input',()=>{lim=30;search()});
 refresh();auto();loadCovers();
+/* ===== Menu lateral: Menu, Configurações, Histórico e Créditos ===== */
+{
+const IC={home:'<path d="M3 11 12 4l9 7v9H3z"/>',search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',list:'<path d="M6 3h12v18l-6-4-6 4z"/>',dice:'<rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1"/><circle cx="15.5" cy="15.5" r="1"/>',chat:'<path d="M4 5h16v11H9l-5 4z"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',star:'<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>'};
+const it=(k,ic,t,sub)=>`<button class="dItem" data-dr="${k}"><svg viewBox="0 0 24 24">${IC[ic]}</svg><span>${t}${sub?`<small>${sub}</small>`:''}</span></button>`;
+function applyTheme(){const r=document.documentElement;if(S.cfg.theme==='auto')delete r.dataset.theme;else r.dataset.theme=S.cfg.theme;
+ const mc=document.querySelector('meta[name=theme-color]');if(mc)mc.content=getComputedStyle(document.body).backgroundColor}
+applyTheme();$('#shBtn').hidden=!S.cfg.shinobu;
+let view='menu';
+function show(v){view=v;const b=$('#drBody');$('#drBack').hidden=v==='menu';$('#drLogo').style.display=v==='menu'?'':'none';
+ $('#drTitle').textContent={menu:'Menu',cfg:'Configurações',hist:'Histórico',cred:'Créditos'}[v];
+ if(v==='menu'){const w=Object.values(S.l).filter(m=>m.s==='w').length;
+  b.innerHTML=`<div class="dLabel">Navegar</div>${it('go-home','home','Início')}${it('go-search','search','Explorar',A.length+' animes')}${it('go-list','list','Minha lista',w?w+' assistindo agora':'')}${it('roll','dice','Sortear um anime')}${S.cfg.shinobu?it('shinobu','chat','Falar com a Shinobu','Assistente do app'):''}
+  <div class="dSep"></div>${it('cfg','gear','Configurações','Tema, Shinobu, player e dados')}${it('hist','clock','Histórico de animes assistidos',S.h.length?S.h.length+' registros':'')}${it('cred','star','Créditos')}`}
+ else if(v==='cfg'){const seg=(k,opts)=>`<div class="segm">${opts.map(([v2,l])=>`<button data-cfg="${k}" data-val="${v2}" class="${String(S.cfg[k])===String(v2)?'on':''}">${l}</button>`).join('')}</div>`;
+  const sw=(k)=>`<button class="sw ${S.cfg[k]?'on':''}" data-tog="${k}" role="switch" aria-checked="${!!S.cfg[k]}" aria-label="${k}"></button>`;
+  b.innerHTML=`<div class="dLabel">Aparência</div>
+  <div class="set"><span>Tema</span>${seg('theme',[['auto','Auto'],['light','Claro'],['dark','Escuro']])}</div>
+  <div class="set"><span>Destaques girando sozinhos<small>No topo do Início</small></span>${sw('rotate')}</div>
+  <div class="dLabel">Shinobu e player</div>
+  <div class="set"><span>Mostrar a Shinobu<small>Botão no canto da tela</small></span>${sw('shinobu')}</div>
+  <div class="set"><span>Velocidade padrão do player</span>${seg('speed',[['1','1×'],['1.25','1.25×'],['1.5','1.5×']])}</div>
+  <div class="dLabel">Dados</div>
+  <button class="dItem" data-dr="recv"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5"/></svg><span>Recarregar capas<small>Busca todas as capas de novo</small></span></button>
+  <button class="dItem" data-dr="export"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg><span>Copiar backup da minha lista<small>Para guardar ou levar a outro aparelho</small></span></button>
+  <button class="dItem" data-dr="import"><svg viewBox="0 0 24 24"><path d="M12 21V9M7 14l5-5 5 5M4 4h16"/></svg><span>Restaurar backup<small>Cole o texto copiado antes</small></span></button>
+  <div id="impBox" hidden><textarea id="impTxt" rows="4" style="width:100%;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:10px;font-size:14px" placeholder="Cole aqui o backup"></textarea><button class="btn" data-dr="doimport" style="margin-top:8px">Restaurar</button></div>
+  <button class="dItem danger" data-dr="wipe"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg><span>Apagar todos os meus dados<small>Lista, histórico e configurações</small></span></button>`}
+ else if(v==='hist'){if(!S.h.length){b.innerHTML='<p class="empty">Seu histórico está vazio. Ele começa a ser registrado quando você marca episódios, muda o status ou dá nota a um anime.</p>';return}
+  const day=t=>{const d=new Date(t),h=new Date();const y=new Date();y.setDate(h.getDate()-1);
+   return d.toDateString()===h.toDateString()?'Hoje':d.toDateString()===y.toDateString()?'Ontem':d.toLocaleDateString('pt-BR',{day:'numeric',month:'long',year:d.getFullYear()!==h.getFullYear()?'numeric':undefined})};
+  const txt=x=>x.k==='ep'?(x.from===x.to?`Assistiu o episódio ${x.to}`:`Assistiu os episódios ${x.from} a ${x.to}`):x.k==='add'?`Adicionou em "${ST0[x.s]}"`:x.k==='st'?`Mudou para "${ST0[x.s]}"`:x.k==='rate'?`Deu nota ${'★'.repeat(x.r)}`:'Removeu da lista';
+  let last='',html='';const eps=S.h.filter(x=>x.k==='ep').reduce((n,x)=>n+(x.to-x.from+1),0);
+  html+=`<div class="set"><span>Episódios registrados<small>desde que o histórico começou</small></span><b style="font-size:22px">${eps}</b></div>`;
+  for(const x of S.h){const a=by(x.id);if(!a)continue;const d=day(x.t);if(d!==last){html+=`<div class="hDay">${d}</div>`;last=d}
+   html+=`<button class="hRow" data-hopen="${a.id}"><div class="pv">${art(a)}${cov(a)}</div><span><b>${esc(a.t)}</b><small>${txt(x)}</small></span><time>${new Date(x.t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</time></button>`}
+  b.innerHTML=html+'<button class="btn gh danger" data-dr="clearh" style="margin-top:14px">Limpar histórico</button>'}
+ else if(v==='cred'){b.innerHTML=`<div class="cred" style="padding:6px 4px">
+  <div style="display:flex;gap:14px;align-items:center;margin:6px 0 18px"><svg viewBox="0 0 120 120" style="width:64px;height:64px"><use href="#mark"/></svg><div><b style="font-size:22px">Ranako</b><br><span style="color:var(--mute)">Seu universo de animes</span></div></div>
+  <p><b>Criação e ideia:</b> RanakoKo</p>
+  <p><b>Desenvolvimento:</b> feito com a ajuda do Claude, da Anthropic</p>
+  <p><b>Shinobu:</b> personagem e assistente original do Ranako</p>
+  <p><b>Capas, episódios e temporadas:</b> <a href="https://anilist.co" target="_blank" rel="noopener">AniList</a></p>
+  <p><b>Notas e dados:</b> <a href="https://myanimelist.net" target="_blank" rel="noopener">MyAnimeList</a>, pela API Jikan</p>
+  <p><b>Trailers e vídeos:</b> YouTube e canais oficiais</p>
+  <p><b>IA da Shinobu:</b> Pollinations, com Puter como reserva</p>
+  <p><b>Fonte:</b> Inter (Google Fonts)</p>
+  <p style="font-size:13px">As capas, nomes e vídeos dos animes pertencem aos seus estúdios e detentores de direitos. O Ranako não hospeda episódios: ele mostra informações e leva a conteúdos oficiais.</p>
+  <p style="font-size:13px">Versão 1.0 · 2026</p></div>`}
+}
+function openDr(){$('#dr').hidden=false;show('menu')}
+const closeDr=()=>$('#dr').hidden=true;
+$('#menuBtn').addEventListener('click',openDr);$('#drClose').addEventListener('click',closeDr);$('#drShade').addEventListener('click',closeDr);$('#drBack').addEventListener('click',()=>show('menu'));
+const nav=v=>document.querySelector(`nav button[data-v="${v}"]`).click();
+$('#dr').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.dr;
+ if(b.dataset.hopen){closeDr();open(b.dataset.hopen);return}
+ if(b.dataset.cfg){const v=b.dataset.val;S.cfg[b.dataset.cfg]=b.dataset.cfg==='speed'?+v:v;save();if(b.dataset.cfg==='theme')applyTheme();if(b.dataset.cfg==='speed'){$('#plSpeed').value=String(+v)}show('cfg');return}
+ if(b.dataset.tog){const t=b.dataset.tog;S.cfg[t]=!S.cfg[t];save();if(t==='shinobu'){$('#shBtn').hidden=!S.cfg.shinobu;if(!S.cfg.shinobu)$('#sh').hidden=true}if(t==='rotate')auto();show('cfg');return}
+ if(!k)return;
+ if(k.startsWith('go-')){closeDr();nav(k.slice(3));return}
+ if(k==='roll'){closeDr();$('#rollBtn').click();return}
+ if(k==='shinobu'){closeDr();$('#shBtn').click();return}
+ if(k==='cfg'||k==='hist'||k==='cred'){show(k);return}
+ if(k==='recv'){closeDr();nav('search');$('#reCv').click();return}
+ if(k==='export'){const data=JSON.stringify({ranako:1,l:S.l,h:S.h,cfg:S.cfg,yt:S.yt,w:S.w});
+  try{await navigator.clipboard.writeText(data);toast('Backup copiado! Guarde esse texto em um lugar seguro')}catch(er){$('#impBox').hidden=false;$('#impTxt').value=data;$('#impTxt').select();toast('Copie o texto que apareceu na caixa')}return}
+ if(k==='import'){$('#impBox').hidden=!$('#impBox').hidden;return}
+ if(k==='doimport'){try{const d=JSON.parse($('#impTxt').value);if(!d||d.ranako!==1||typeof d.l!=='object')throw 0;
+  const okId=Object.keys(d.l).filter(id=>by(id));S.l={};okId.forEach(id=>{const m=d.l[id];S.l[id]={s:['w','p','d'].includes(m.s)?m.s:'p',e:Math.max(0,+m.e||0),...(m.r?{r:Math.min(5,Math.max(1,+m.r))}:{})}});
+  S.h=Array.isArray(d.h)?d.h.filter(x=>x&&by(x.id)).slice(0,500):S.h;S.cfg=Object.assign(S.cfg,d.cfg||{});S.yt=d.yt&&typeof d.yt==='object'?d.yt:S.yt;S.w=d.w&&typeof d.w==='object'?d.w:S.w;
+  prevL=JSON.parse(JSON.stringify(S.l));save();applyTheme();refresh();toast('Backup restaurado: '+okId.length+' animes');show('menu')}catch(er){toast('Esse texto não é um backup válido do Ranako')}return}
+ if(k==='clearh'){if(b.dataset.sure){S.h=[];save();show('hist');toast('Histórico apagado')}else{b.dataset.sure=1;b.textContent='Toque de novo para confirmar'}return}
+ if(k==='wipe'){if(b.dataset.sure){try{localStorage.removeItem('ranako');localStorage.removeItem('ranako-cv')}catch(er){}location.reload()}else{b.dataset.sure=1;b.querySelector('span').firstChild.textContent='Toque de novo para apagar tudo'}return}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#dr').hidden)closeDr()});
+}
 /* ===== Shinobu: assistente do app (funciona sem internet, entende pedidos simples) ===== */
 {
 const log=$('#shLog'),N=t=>norm(t).replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
@@ -791,7 +918,7 @@ function plInfo(){if(!YTP||!YTP.getVideoData)return;const v=YTP.getVideoData()||
  $('#plTitle').textContent=v.title||plCtx.n||'Ranako Player';
  $('#plSub').textContent=(plCtx.id&&by(plCtx.id)?by(plCtx.id).t:'')+(list&&list.length>1&&i>=0?` · Episódio ${i+1} de ${list.length}`:'');
  $('#plPrev').disabled=$('#plNext').disabled=!(list&&list.length>1);}
-async function plOpen(ctx){plCtx=ctx;const pl=$('#pl');pl.hidden=false;document.body.style.overflow='hidden';
+async function plOpen(ctx){plCtx=ctx;$('#plSpeed').value=String(S.cfg.speed||1);const pl=$('#pl');pl.hidden=false;document.body.style.overflow='hidden';
  $('#plTitle').textContent=ctx.n||'Ranako Player';$('#plSub').textContent=ctx.id&&by(ctx.id)?by(ctx.id).t:'';
  $('#plStage').innerHTML='<div id="plVideo"></div>';plMsg('Carregando…');
  try{await ytApi()}catch(e){plMsg('Não foi possível carregar o player agora. Verifique a internet e tente de novo.');return}
