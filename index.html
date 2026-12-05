@@ -666,7 +666,7 @@ const broken=new Set();
 document.addEventListener('error',e=>{const i=e.target;if(!(i.classList&&i.classList.contains('cv')))return;i.hidden=true;
  const id=i.dataset.cv;if(broken.has(id))return;broken.add(id);if(CV[id]){delete CV[id].i;keep()}setTimeout(()=>fixMissing([id]),1500)},true);
 const ini=t=>t.replace(/[^A-Za-zÀ-ú ]/g,'').split(' ').filter(w=>w.length>2||/^[A-Z]/.test(w)).slice(0,2).map(w=>w[0]).join('').toUpperCase();
-function art(a,w=200,h=300,big){
+function art(a,w=200,h=300,big){if(!a||!a.h)return '';
   const [h1,h2]=a.h,k=a.id.length*7;
   const id='g'+a.id+(big?'b':'')+w;
   let r='';for(let i=0;i<6;i++){const x=(k*(i+3)*37)%w,y=(k*(i+5)*53)%h,s=20+((k*i*13)%60);r+=`<rect x="${x}" y="${y}" width="${s}" height="${s}" rx="${s/5}" fill="hsl(${h2} 80% 70% / .12)" transform="rotate(${(i*23)%90} ${x} ${y})"/>`}
@@ -679,7 +679,7 @@ function art(a,w=200,h=300,big){
   <text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="central" font-family="Inter,sans-serif" font-weight="800" font-size="${R*.8}" fill="#fff" opacity=".92">${esc(ini(a.t))}</text>
   ${Array.from({length:Math.ceil(h/6)},(_,i)=>`<rect y="${i*6}" width="${w}" height="1" fill="#000" opacity=".08"/>`).join('')}</svg>`;
 }
-const tile=a=>{const m=S.l[a.id];const b=m?(m.s==='w'?`Ep ${m.e}/${a.ep}`:m.s==='d'?'Concluído':'Na lista'):a.tp==='Filme'?'Filme':'';
+const tile=a=>{if(!a)return '';const m=S.l[a.id];const b=m?(m.s==='w'?`Ep ${m.e}/${a.ep}`:m.s==='d'?'Concluído':'Na lista'):a.tp==='Filme'?'Filme':'';
  return `<button class="tile" data-id="${a.id}"><div class="pv">${art(a)}${cov(a)}${mal(a)}${b?`<span class="badge">${b}</span>`:''}</div><b>${esc(a.t)}</b><span>${a.y} · ${esc(a.g[0])}</span></button>`};
 
 /* Início */
@@ -696,7 +696,7 @@ function daily(){const d=new Date(),key=d.getFullYear()*10000+(d.getMonth()+1)*1
  $('#daily').innerHTML=`<div class="pv">${art(a)}${cov(a)}</div><div class="m"><small><svg viewBox="36 30 128 128"><use href="#shinobu" width="200" height="200"/></svg>Anime do dia da Shinobu</small><b>${esc(a.t)}</b><p>${esc(fr)}${m?` Ele já está na sua lista como "${ST[m.s]}".`:''}</p><button class="btn" data-id="${a.id}">Ver anime</button></div>`}
 function home(){hero();daily();
  $('#rowTop').innerHTML=['frieren','sololeveling','dandadan','jjk','kusuriya','kaiju8','csm','oshinoko','sxf','bluelock'].map(i=>tile(by(i))).join('');
- const cont=Object.entries(S.l).filter(([,m])=>m.s==='w').map(([i])=>by(i));
+ const cont=Object.entries(S.l).filter(([,m])=>m&&m.s==='w').map(([i])=>by(i)).filter(Boolean);
  $('#rowCont').innerHTML=cont.length?cont.map(tile).join(''):'<div class="empty">Marque um anime como "Assistindo" para ele aparecer aqui.</div>';
  $('#rowFilm').innerHTML=A.filter(a=>a.tp==='Filme').slice(0,20).map(tile).join('');
  $('#rowClas').innerHTML=A.filter(a=>a.c).slice(0,20).map(tile).join('');
@@ -865,7 +865,7 @@ refresh();auto();loadCovers();
 /* ===== Contas (Firebase): login, cadastro e lista salva na nuvem ===== */
 /* Cole aqui a configuração do seu projeto Firebase (Configurações do projeto > Seus apps > Web) */
 const FB_CONFIG={apiKey:"AIzaSyCy4rQzfODcz1BJvC8nk5a-jMRhAgfHKSc",authDomain:"ranako-85f42.firebaseapp.com",projectId:"ranako-85f42",storageBucket:"ranako-85f42.firebasestorage.app",messagingSenderId:"731505802575",appId:"1:731505802575:web:2c2c40bbb1fcd74065d93a"};
-var AUTH={user:null,sync:''};let authTab='in',fbWait=null,pushT=null,pulling=false;
+var AUTH={user:null,sync:''};const RV='v35';let authTab='in',fbWait=null,pushT=null,pulling=false;
 function loadJs(src){return new Promise((res,rej)=>{const sc=document.createElement('script');sc.src=src;sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)})}
 function fbReady(){if(!FB_CONFIG)return Promise.reject({code:'nocfg'});if(fbWait)return fbWait;
  const V='https://www.gstatic.com/firebasejs/10.12.2/';
@@ -888,7 +888,7 @@ function authMsg(e){const c=(e&&e.code)||'';return({
  'auth/wrong-password':'Senha incorreta.','auth/invalid-credential':'E-mail ou senha incorretos.','auth/invalid-login-credentials':'E-mail ou senha incorretos.',
  'auth/email-already-in-use':'Já existe uma conta com esse e-mail. Tente entrar.','auth/weak-password':'A senha precisa ter pelo menos 6 caracteres.',
  'auth/too-many-requests':'Muitas tentativas. Espere um pouco e tente de novo.','auth/network-request-failed':'Sem conexão com a internet.',
- 'auth/unauthorized-domain':'O login com Google ainda não foi liberado para este site. Use e-mail e senha por enquanto.','nocfg':'O login ainda não foi configurado.','auth/popup-blocked':'O navegador bloqueou a janela do Google. Abra o site direto no navegador (não dentro de outro app) e tente de novo.','auth/cancelled-popup-request':'Abriu mais de uma janela de login. Tente de novo.','auth/operation-not-allowed':'Esse tipo de login ainda não está ativado no Firebase.','auth/web-storage-unsupported':'Este navegador está bloqueando o armazenamento do site. Abra pelo Brave ou Chrome normal.','auth/internal-error':'O Google não respondeu direito. Tente de novo.'}[c])||('Não deu certo agora. Tente de novo.'+(c?' (código: '+c+')':(e&&e.message?' ('+String(e.message).slice(0,80)+')':'')))}
+ 'auth/unauthorized-domain':'O login com Google ainda não foi liberado para este site. Use e-mail e senha por enquanto.','nocfg':'O login ainda não foi configurado.','auth/popup-blocked':'O navegador bloqueou a janela do Google. Abra o site direto no navegador (não dentro de outro app) e tente de novo.','auth/cancelled-popup-request':'Abriu mais de uma janela de login. Tente de novo.','auth/operation-not-allowed':'Esse tipo de login ainda não está ativado no Firebase.','auth/web-storage-unsupported':'Este navegador está bloqueando o armazenamento do site. Abra pelo Brave ou Chrome normal.','auth/internal-error':'O Google não respondeu direito. Tente de novo.'}[c])||('Não deu certo agora. Tente de novo.'+(c?' (código: '+c+')':(e&&e.message?' ('+String(e.message).slice(0,80)+(e.stack?' · '+(String(e.stack).split('\n')[1]||'').trim().replace(/^at /,'').slice(0,90):'')+')':'')))}
 const okPhoto=x=>typeof x==='string'&&x.length<400000&&/^data:image\/(jpeg|png|webp|svg\+xml);base64,[A-Za-z0-9+/=]+$/.test(x)&&(!/svg/.test(x.slice(0,20))||PRESETS.includes(x));
 const dataPack=()=>({photo:okPhoto(S.photo)?S.photo:'',photoT:S.photoT||0,l:S.l,h:S.h.slice(0,300),cfg:S.cfg,yt:S.yt||{},w:S.w||{},updated:Date.now()});
 function mergeIn(d){if(!d)return;const L={...(d.l||{})};
@@ -978,6 +978,7 @@ function show(v){view=v;const b=$('#drBody');$('#drBack').hidden=v==='menu';$('#
    <div class="aerr" id="aErr" role="alert"></div>
   </form>
   ${up?'':'<button class="alink" data-dr="forgot">Esqueci minha senha</button>'}
+  <p class="anote" style="opacity:.6">Versão do app: ${RV}</p>
   <p class="anote">Com uma conta, sua lista, seu progresso e seu histórico ficam salvos na nuvem e aparecem em qualquer aparelho em que você entrar.</p>`}
  else if(v==='me'){const u=AUTH.user;if(!u){show('auth');return}
   b.innerHTML=`<div class="pfp">${avatar(u.displayName||u.email,1)}<b style="font-size:18px">${esc(u.displayName||'Minha conta')}</b><small style="color:var(--mute)">${esc(u.email||'')}</small>
@@ -1000,7 +1001,7 @@ function show(v){view=v;const b=$('#drBody');$('#drBack').hidden=v==='menu';$('#
   <p><b>IA da Shinobu:</b> Pollinations, com Puter como reserva</p>
   <p><b>Fonte:</b> Inter (Google Fonts)</p>
   <p style="font-size:13px">As capas, nomes e vídeos dos animes pertencem aos seus estúdios e detentores de direitos. O Ranako não hospeda episódios: ele mostra informações e leva a conteúdos oficiais.</p>
-  <p style="font-size:13px">Versão 1.0 · 2026</p></div>`}
+  <p style="font-size:13px">Versão 1.0 (${RV}) · 2026</p></div>`}
 }
 function openDr(){$('#dr').hidden=false;show('menu')}
 const closeDr=()=>$('#dr').hidden=true;
