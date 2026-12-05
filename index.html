@@ -869,9 +869,19 @@ var AUTH={user:null,sync:''};let authTab='in',fbWait=null,pushT=null,pulling=fal
 function loadJs(src){return new Promise((res,rej)=>{const sc=document.createElement('script');sc.src=src;sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)})}
 function fbReady(){if(!FB_CONFIG)return Promise.reject({code:'nocfg'});if(fbWait)return fbWait;
  const V='https://www.gstatic.com/firebasejs/10.12.2/';
- fbWait=loadJs(V+'firebase-app-compat.js').then(()=>Promise.all([loadJs(V+'firebase-auth-compat.js'),loadJs(V+'firebase-firestore-compat.js')])).then(()=>{
-  if(!firebase.apps.length)firebase.initializeApp(FB_CONFIG);firebase.auth().languageCode='pt';
-  firebase.auth().onAuthStateChanged(async u=>{AUTH.user=u;window.dispatchEvent(new Event('ranako-auth'));if(u)await pullCloud()});
+ fbWait=Promise.all([import(V+'firebase-app.js'),import(V+'firebase-auth.js'),import(V+'firebase-firestore.js')]).then(([A1,Au,Fs])=>{
+  /* versão moderna do Firebase, com uma "capa" no formato que o resto do app já usa */
+  const app=A1.initializeApp(FB_CONFIG),auth=Au.getAuth(app),db=Fs.getFirestore(app);auth.languageCode='pt';
+  const wrap=u=>{if(u&&!u.updateProfile)u.updateProfile=p=>Au.updateProfile(u,p);return u};
+  const fa={get currentUser(){return wrap(auth.currentUser)},
+   onAuthStateChanged:f=>Au.onAuthStateChanged(auth,u=>f(wrap(u))),
+   sendPasswordResetEmail:m=>Au.sendPasswordResetEmail(auth,m),
+   signInWithPopup:p=>Au.signInWithPopup(auth,p),signInWithRedirect:p=>Au.signInWithRedirect(auth,p),signOut:()=>Au.signOut(auth),
+   createUserWithEmailAndPassword:async(e,p)=>{const c=await Au.createUserWithEmailAndPassword(auth,e,p);return{user:wrap(c.user)}},
+   signInWithEmailAndPassword:async(e,p)=>{const c=await Au.signInWithEmailAndPassword(auth,e,p);return{user:wrap(c.user)}}};
+  const fs={collection:n=>({doc:id=>({get:async()=>{const sn=await Fs.getDoc(Fs.doc(db,n,id));return{exists:sn.exists(),data:()=>sn.data()}},set:(d,o)=>Fs.setDoc(Fs.doc(db,n,id),d,o||{})})})};
+  window.firebase={apps:[app],auth:Object.assign(()=>fa,{GoogleAuthProvider:Au.GoogleAuthProvider}),firestore:()=>fs};
+  fa.onAuthStateChanged(async u=>{AUTH.user=u;window.dispatchEvent(new Event('ranako-auth'));if(u)await pullCloud()});
  }).catch(e=>{fbWait=null;throw e});return fbWait}
 function authMsg(e){const c=(e&&e.code)||'';return({
  'auth/invalid-email':'Esse e-mail não parece válido.','auth/missing-email':'Digite seu e-mail.','auth/user-not-found':'Não achamos uma conta com esse e-mail.',
